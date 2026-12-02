@@ -34,6 +34,7 @@ A mobile-first web app that a Narrator uses on their phone to run our in-person 
 7. **Undo** must feel instant and show a toast saying what was undone ("Undid: Rebeca (Doctor) was killed").
 8. **Log entries** are English with Romanian role names; the phase is stored separately ("Night 2" + "Rebeca (Doctor)
    was killed").
+9. **Commit after each milestone** (tests green, CLAUDE.md updated). Don't push unless asked.
 
 ## Stack
 
@@ -77,6 +78,18 @@ A mobile-first web app that a Narrator uses on their phone to run our in-person 
 - `lastNames` lives in the store beside `game` (same localStorage key), so "Delete game" keeps it.
 - Setup extras are stored on players: Amețit's fake role = `shownRoleId`; Fals Mafiot = a `fals-mafiot` reminder
   (`fromRoleId: 'profet'`). `setRole()` keeps both consistent after manual overrides.
+- Night script (`lib/game/night.ts`): `buildNightSteps(state)` recomputes the whole night from state on every render;
+  `phase.step` indexes into it. Steps the Narrator has passed (`setNightStep` marks them) or recorded input on stay in
+  the list even if that player later dies or changes role, so the numbering never shifts backwards. Inputs live in
+  `state.night.inputs[stepId]` (step id = `roleId:playerId`); `state.night.startAlive` is who was alive at dusk
+  (→ "died tonight", Martor, dawn summary). `beginNight()` resets it when a night starts.
+- Night rules encoded there: the Amețit wakes as their fake role (false info allowed, no real power: Doctor/Sclav
+  markers aren't added); poison is read live, so the Otrăvitor's pick affects later steps the same night; Protejat
+  only works if the Doctor isn't Otrăvit; Soldat/Primar protection is off if they're Otrăvit; a poisoned Bau-bau's
+  kill doesn't apply by default. Random suggestions (Îngrijitor/Bibliotecar/Detectiv, bluffs) are seeded from the
+  step id + a re-roll counter, so they're stable between renders.
+- `changeRole()` to a Mafia role sets `state.newMafiot`, which adds the "New Bau-bau" wake step (order 4 if it happened
+  during the day, right after the Bau-bau step if during the night).
 - Bottom sheets: `Sheet` / `ConfirmSheet` in `components/ui/Sheet.tsx` (vaul). Don't add `"use client"` to
   components only used from client pages (Next's editor plugin then flags function props).
 - 19–20 players: there are only 13 Cetățeni, so dealing repeats Cetățeni (shown as a duplicate warning), and the
@@ -90,12 +103,12 @@ A mobile-first web app that a Narrator uses on their phone to run our in-person 
 
 ```
 app/            page.tsx = Home; setup/players, setup/roles, setup/extras, setup/reveal;
-                game = Grimoire, game/night, game/day; roles = TEMP design check page
+                game = Grimoire, game/night = night script; later game/day; roles = TEMP design check page
 components/     setup/ (SetupShell); grimoire/ (Circle, layout.ts, PlayerList, PlayerSheet, bits);
                 ui/ (Button, RoleCard [compact|normal|large], RolePicker, TeamBadge, Sheet+ConfirmSheet, Toast,
-                WarningList); later night/, day/
+                WarningList); night/ (PlayerPicker); later day/
 lib/data/       roles.ts (+ ROLE_TYPES, TYPE_LABELS, TYPE_SINGULAR, REMINDER_LABELS), counts.ts
-lib/game/       types.ts, setup.ts, actions.ts; later night.ts, win.ts
+lib/game/       types.ts, setup.ts, actions.ts, night.ts; later win.ts
 store/game.ts
 tests/
 ```
@@ -170,14 +183,16 @@ extra players are added as Cetățeni (decision: open to change). Throws outside
    Re-deal, per-seat role picker sheet, warnings + "Continue anyway"), `/setup/extras` (Amețit fake role, Fals
    Mafiot; auto-skipped when neither is in play), `/setup/reveal` (pass-the-phone, Amețit sees fake card, Skip
    reveal, Start night 1 → `/game`).
-3. **Grimoire** ✅ (awaiting owner review, not committed) — `lib/game/actions.ts` + tests (kill, execute, revive,
+3. **Grimoire** ✅ — `lib/game/actions.ts` + tests (kill, execute, revive,
    dead vote, markers, changeRole, nextPhase with marker expiry, votesNeeded); `/game` with header (phase, Log,
    Hide/Show blur, List/Circle, Undo), circle view (list by default above 12 players), centre stats, player sheet,
    log sheet, next-phase confirm sheet; vaul for all sheets; undo toasts.
-4. Night script generated from roles in play
+4. **Night script** ✅ — `lib/game/night.ts` + tests (step order, first-night info steps at 7+ players, bluffs,
+   per-role suggestions with Spion/Mistic alternatives, Bau-bau resolution incl. Protejat/Soldat/Primar/self-kill
+   and successor, Martor/Gropar conditions); `/game/night` (one step per screen, progress, wake/sleep hints, picker,
+   dawn summary → Start day); Grimoire "Night script" button; setup and "Start night N" open the script.
 5. Day (nominations, votes needed, execution, Copil/Martir triggers)
 6. Win checks (Mafiot dead incl. Omul din umbră swap at ≥5 alive, 2 alive left, Martir executed, Primar) + game log
 7. PWA, offline, wake lock, night dimming, deploy to Vercel
 
-Status notes: "Continue game" goes to `/setup/players` while the phase is still setup, else `/game`. Milestones 2
-and 3 are uncommitted until the owner reviews them.
+Status notes: "Continue game" goes to `/setup/players` while the phase is still setup, else `/game`.

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Circle } from "@/components/grimoire/Circle";
 import { PlayerList } from "@/components/grimoire/PlayerList";
@@ -22,6 +23,7 @@ import { useGameStore, useMounted } from "@/store/game";
 const LIST_ABOVE = 12;
 
 export default function GamePage() {
+  const router = useRouter();
   const mounted = useMounted();
   const { game, history, undo, blur, toggleBlur, act } = useGameStore();
   const [view, setView] = useState<"circle" | "list" | null>(null);
@@ -113,9 +115,20 @@ export default function GamePage() {
       </main>
 
       <footer className="shrink-0 border-t border-line bg-paper px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
-        <Button className="min-h-14 text-lg" onClick={() => setSheet("next")}>
-          Start {nextLabel.toLowerCase()}
-        </Button>
+        {night ? (
+          <div className="flex gap-2">
+            <Button className="min-h-14 flex-[3] text-lg" onClick={() => router.push("/game/night")}>
+              ☾ Night script
+            </Button>
+            <Button variant="secondary" className="min-h-14 flex-[2]" onClick={() => setSheet("next")}>
+              Start {nextLabel.toLowerCase()}
+            </Button>
+          </div>
+        ) : (
+          <Button className="min-h-14 text-lg" onClick={() => setSheet("next")}>
+            Start {nextLabel.toLowerCase()}
+          </Button>
+        )}
       </footer>
 
       <PlayerSheet playerId={tapped} onClose={() => setTapped(null)} />
@@ -128,6 +141,7 @@ export default function GamePage() {
         onConfirm={() => {
           act(nextPhase).forEach((w) => toast(w, "warn"));
           toast(`${nextLabel} started`);
+          if (next.kind === "night") router.push("/game/night");
         }}
       >
         <ul className="list-disc space-y-1 pl-5">

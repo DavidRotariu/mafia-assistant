@@ -51,6 +51,25 @@ export interface LogEntry {
   text: string;
 }
 
+/** What the Narrator recorded for one night step. */
+export interface StepInput {
+  /** Players the waking player pointed at. */
+  targets?: string[];
+  /** Bau-bau step: who actually died from this step (so a re-pick can undo it). */
+  killed?: string | null;
+  /** Bumped by "Re-roll" to get a different random suggestion. */
+  reroll?: number;
+}
+
+/** Bookkeeping for the current night, reset when a night starts. */
+export interface NightRecord {
+  number: number;
+  /** Ids of players alive when the night started (to find who died tonight). */
+  startAlive: string[];
+  /** Keyed by NightStep.id. */
+  inputs: Record<string, StepInput>;
+}
+
 export interface GameState {
   version: 1;
   players: Player[];
@@ -59,4 +78,9 @@ export interface GameState {
   executedToday: string | null;
   log: LogEntry[];
   winner?: Team;
+  night?: NightRecord;
+  /** The Bau-bau's 3 bluff roles, chosen on the first night. */
+  bluffs?: string[];
+  /** Someone became the Bau-bau: wake them on this night to tell them. */
+  newMafiot?: { playerId: string; night: number; duringNight: boolean };
 }

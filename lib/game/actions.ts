@@ -17,6 +17,13 @@ export function nextPhaseOf(p: Phase): Phase {
   return { kind: "night", number: p.kind === "day" ? p.number + 1 : 1, step: 0 };
 }
 
+/** A fresh night record: remembers who was alive at dusk. */
+export const beginNight = (s: GameState, number: number): GameState["night"] => ({
+  number,
+  startAlive: s.players.filter((p) => p.alive).map((p) => p.id),
+  inputs: {},
+});
+
 export const aliveCount = (s: GameState) => s.players.filter((p) => p.alive).length;
 export const votesNeeded = (s: GameState) => Math.ceil(aliveCount(s) / 2);
 
@@ -111,10 +118,17 @@ export function removeReminder(s: GameState, playerId: string, index: number): A
 
 /** E.g. Omul din umbră becomes Bau-bau, or an Impostor takes over after Bau-bau kills themself. */
 export function changeRole(s: GameState, playerId: string, newRoleId: string): ActionResult {
+  // Becoming the Bau-bau: the night script wakes them to tell them (tonight, or next night if it's day).
+  const night = s.phase.kind === "night" ? s.phase.number : s.phase.kind === "day" ? s.phase.number + 1 : 1;
+  const newMafiot =
+    ROLES_BY_ID[newRoleId]?.type === "mafia" && s.players.find((p) => p.id === playerId)?.roleId !== newRoleId
+      ? { newMafiot: { playerId, night, duringNight: s.phase.kind === "night" } }
+      : {};
   return onPlayer(s, playerId, (p) => ({
     player: { ...p, roleId: newRoleId, shownRoleId: newRoleId === "ametit" ? p.shownRoleId : undefined },
     text: `${p.name}: ${roleName(p) ?? "no role"} → ${ROLES_BY_ID[newRoleId]?.name ?? newRoleId}`,
     warnings: p.roleId === newRoleId ? [`${p.name} already has that role.`] : [],
+    extra: newMafiot,
   }));
 }
 
@@ -155,12 +169,17 @@ export function nextPhase(s: GameState): ActionResult {
       ? { ...p, reminders: p.reminders.filter((r) => REMINDER_EXPIRY[r.id] !== at) }
       : p,
   );
-  const dayReset = next.kind === "day" ? { executedToday: null, nominations: [] } : {};
+  const reset =
+    next.kind === "day"
+      ? { executedToday: null, nominations: [] }
+      : next.kind === "night"
+        ? { night: beginNight(s, next.number) }
+        : {};
   const removed = expiring.length
     ? ` (removed: ${expiring.map((e) => `${REMINDER_LABELS[e.reminderId]} on ${e.player.name}`).join(", ")})`
     : "";
   return {
-    state: withLog({ ...s, ...dayReset, players, phase: next }, `${phaseLabel(next)} started${removed}`),
+    state: withLog({ ...s, ...reset, players, phase: next }, `${phaseLabel(next)} started${removed}`),
     warnings: s.phase.kind === "setup" ? ["Setup wasn't finished."] : [],
   };
 }

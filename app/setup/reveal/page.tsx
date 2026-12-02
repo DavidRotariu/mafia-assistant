@@ -26,7 +26,7 @@ export default function RevealPage() {
 
   const start = () => {
     apply(startFirstNight);
-    router.push("/game");
+    router.push("/game/night");
   };
 
   if (shown && player)

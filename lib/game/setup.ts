@@ -1,5 +1,6 @@
 import { getCounts, MAX_PLAYERS, MIN_PLAYERS, type Counts } from "@/lib/data/counts";
 import { ROLES, ROLES_BY_ID, ROLE_TYPES, TYPE_LABELS } from "@/lib/data/roles";
+import { beginNight } from "./actions";
 import type { GameState, Player, RoleType } from "./types";
 
 /** Returns a float in [0, 1), like Math.random. Pass a seeded one in tests. */
@@ -216,6 +217,7 @@ export function startFirstNight(state: GameState, now: Date = new Date()): GameS
   return {
     ...state,
     phase: { kind: "night", number: 1, step: 0 },
+    night: beginNight(state, 1),
     log: [...state.log, { at: now.toISOString(), phase: "Setup", text: "Night 1 started" }],
   };
 }
