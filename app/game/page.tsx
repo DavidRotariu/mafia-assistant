@@ -1,0 +1,172 @@
+"use client";
+
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
+import { Circle } from "@/components/grimoire/Circle";
+import { PlayerList } from "@/components/grimoire/PlayerList";
+import { PlayerSheet } from "@/components/grimoire/PlayerSheet";
+import { Button } from "@/components/ui/Button";
+import { ConfirmSheet, Sheet } from "@/components/ui/Sheet";
+import { toast } from "@/components/ui/Toast";
+import { REMINDER_LABELS } from "@/lib/data/roles";
+import {
+  aliveCount,
+  expiringOnNextPhase,
+  nextPhase,
+  nextPhaseOf,
+  phaseLabel,
+  votesNeeded,
+} from "@/lib/game/actions";
+import { useGameStore, useMounted } from "@/store/game";
+
+const LIST_ABOVE = 12;
+
+export default function GamePage() {
+  const mounted = useMounted();
+  const { game, history, undo, blur, toggleBlur, act } = useGameStore();
+  const [view, setView] = useState<"circle" | "list" | null>(null);
+  const [tapped, setTapped] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<"log" | "next" | null>(null);
+
+  if (!mounted) return null;
+  if (!game)
+    return (
+      <main className="mx-auto max-w-md p-6 text-center">
+        <p className="mb-4">There&rsquo;s no game in progress.</p>
+        <Link href="/" className="font-bold text-good underline">
+          Back to start
+        </Link>
+      </main>
+    );
+
+  const { players, phase } = game;
+  const mode = view ?? (players.length > LIST_ABOVE ? "list" : "circle");
+  const night = phase.kind === "night";
+  const next = nextPhaseOf(phase);
+  const nextLabel = phaseLabel(next);
+  const expiring = expiringOnNextPhase(game);
+  const executed = players.find((p) => p.id === game.executedToday);
+  const alive = aliveCount(game);
+
+  const stats = (row: boolean) => (
+    <div className={`pointer-events-none text-center ${row ? "flex w-full items-end justify-around" : ""}`}>
+      <Stat label="Alive">
+        {alive}
+        <span className="text-lg text-muted">/{players.length}</span>
+      </Stat>
+      <Stat label="Votes needed">{votesNeeded(game)}</Stat>
+      {executed && (
+        <p className={row ? "mb-1 text-sm" : "mt-2 text-sm"}>
+          <span className="text-muted">Executed today:</span> <b>{executed.name}</b>
+        </p>
+      )}
+    </div>
+  );
+
+  const headerBtn = `min-h-11 min-w-11 rounded-lg px-2 text-sm font-bold ${night ? "text-card" : "text-good"} disabled:opacity-30`;
+
+  return (
+    <div className="mx-auto flex h-dvh max-w-md flex-col">
+      <header
+        className={`flex shrink-0 items-center gap-0.5 border-b px-1 pt-[env(safe-area-inset-top)] ${
+          night ? "border-dark bg-dark text-card" : "border-line bg-paper"
+        }`}
+      >
+        <Link href="/" aria-label="Home" className="grid size-11 place-items-center text-3xl leading-none opacity-70">
+          ‹
+        </Link>
+        <h1 className="min-w-0 flex-1 truncate font-display text-2xl font-black">
+          {night ? "☾ " : "☀ "}
+          {phaseLabel(phase)}
+        </h1>
+        <button className={headerBtn} onClick={() => setSheet("log")}>
+          Log
+        </button>
+        <button className={headerBtn} onClick={toggleBlur} aria-pressed={blur} aria-label="Hide roles">
+          {blur ? "Show" : "Hide"}
+        </button>
+        <button className={headerBtn} onClick={() => setView(mode === "circle" ? "list" : "circle")}>
+          {mode === "circle" ? "List" : "Circle"}
+        </button>
+        <button
+          className={headerBtn}
+          disabled={!history.length}
+          aria-label="Undo"
+          onClick={() => {
+            const undone = undo();
+            if (undone) toast(`Undid: ${undone}`);
+          }}
+        >
+          ↶ Undo
+        </button>
+      </header>
+
+      <main className={`min-h-0 flex-1 ${mode === "circle" ? "p-3" : "overflow-y-auto px-4 py-3"}`}>
+        {mode === "circle" ? (
+          <Circle players={players} blur={blur} onTap={setTapped} center={stats(false)} />
+        ) : (
+          <>
+            <div className="mb-3 rounded-lg border border-line bg-card px-2 py-2">{stats(true)}</div>
+            <PlayerList players={players} blur={blur} onTap={setTapped} />
+          </>
+        )}
+      </main>
+
+      <footer className="shrink-0 border-t border-line bg-paper px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
+        <Button className="min-h-14 text-lg" onClick={() => setSheet("next")}>
+          Start {nextLabel.toLowerCase()}
+        </Button>
+      </footer>
+
+      <PlayerSheet playerId={tapped} onClose={() => setTapped(null)} />
+
+      <ConfirmSheet
+        open={sheet === "next"}
+        onClose={() => setSheet(null)}
+        title={`Start ${nextLabel.toLowerCase()}?`}
+        confirmLabel={`Start ${nextLabel.toLowerCase()}`}
+        onConfirm={() => {
+          act(nextPhase).forEach((w) => toast(w, "warn"));
+          toast(`${nextLabel} started`);
+        }}
+      >
+        <ul className="list-disc space-y-1 pl-5">
+          {expiring.map((e, i) => (
+            <li key={i}>
+              Remove <b>{REMINDER_LABELS[e.reminderId]}</b> from {e.player.name}
+            </li>
+          ))}
+          {next.kind === "day" && game.nominations.length > 0 && <li>Clear {game.nominations.length} nominations</li>}
+          {next.kind === "day" && executed && <li>Clear the execution record ({executed.name})</li>}
+        </ul>
+        {expiring.length === 0 && !(next.kind === "day" && (executed || game.nominations.length)) && (
+          <p className="text-muted">Nothing will be cleared.</p>
+        )}
+      </ConfirmSheet>
+
+      <Sheet open={sheet === "log"} onClose={() => setSheet(null)} title="Game log">
+        {game.log.length === 0 ? (
+          <p className="text-muted">Nothing has happened yet.</p>
+        ) : (
+          <ol className="divide-y divide-line">
+            {[...game.log].reverse().map((e, i) => (
+              <li key={i} className="py-2">
+                <span className="mr-2 text-[11px] font-black tracking-wider text-muted uppercase">{e.phase}</span>
+                {e.text}
+              </li>
+            ))}
+          </ol>
+        )}
+      </Sheet>
+    </div>
+  );
+}
+
+function Stat({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="mb-1">
+      <p className="text-[11px] font-black tracking-wider text-muted uppercase">{label}</p>
+      <p className="font-display text-3xl leading-none font-black">{children}</p>
+    </div>
+  );
+}

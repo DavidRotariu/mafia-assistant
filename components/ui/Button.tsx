@@ -4,6 +4,7 @@ const VARIANTS = {
   primary: "bg-dark text-card",
   secondary: "border border-line bg-card text-ink",
   danger: "border border-evil bg-transparent text-evil",
+  evil: "bg-evil text-white",
 };
 
 export function Button({

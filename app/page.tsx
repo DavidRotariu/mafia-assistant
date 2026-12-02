@@ -1,26 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { useGameStore } from "@/store/game";
-
-// True only on the client, so the saved game (localStorage) never causes a hydration mismatch.
-const useMounted = () =>
-  useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
+import { ConfirmSheet } from "@/components/ui/Sheet";
+import { useGameStore, useMounted } from "@/store/game";
 
 export default function Home() {
   const router = useRouter();
   const mounted = useMounted();
   const { game, newGame, resetGame } = useGameStore();
   const hasGame = mounted && game !== null;
+  const [confirm, setConfirm] = useState<"new" | "delete" | null>(null);
 
   const startNew = () => {
-    if (hasGame && !confirm("Începi un joc nou? Jocul salvat va fi șters.")) return;
     newGame();
     router.push("/setup/players");
   };
@@ -33,16 +26,41 @@ export default function Home() {
       </div>
 
       <div className="flex flex-col gap-3">
-        {hasGame && <Button onClick={() => router.push("/game")}>Continuă jocul</Button>}
-        <Button variant={hasGame ? "secondary" : "primary"} onClick={startNew}>
-          Joc nou
+        {hasGame && (
+          <Button onClick={() => router.push(game.phase.kind === "setup" ? "/setup/players" : "/game")}>
+            Continue game
+          </Button>
+        )}
+        <Button variant={hasGame ? "secondary" : "primary"} onClick={() => (hasGame ? setConfirm("new") : startNew())}>
+          New game
         </Button>
         {hasGame && (
-          <Button variant="danger" onClick={() => confirm("Ștergi jocul salvat? Nu se poate anula.") && resetGame()}>
-            Șterge jocul
+          <Button variant="danger" onClick={() => setConfirm("delete")}>
+            Delete game
           </Button>
         )}
       </div>
+
+      <ConfirmSheet
+        open={confirm === "new"}
+        onClose={() => setConfirm(null)}
+        title="Start a new game?"
+        confirmLabel="Start new game"
+        danger
+        onConfirm={startNew}
+      >
+        <p>The saved game will be deleted. The player names are kept for &ldquo;Use last players&rdquo;.</p>
+      </ConfirmSheet>
+      <ConfirmSheet
+        open={confirm === "delete"}
+        onClose={() => setConfirm(null)}
+        title="Delete the saved game?"
+        confirmLabel="Delete game"
+        danger
+        onConfirm={resetGame}
+      >
+        <p>This can&rsquo;t be undone. The player names are kept for &ldquo;Use last players&rdquo;.</p>
+      </ConfirmSheet>
     </main>
   );
 }

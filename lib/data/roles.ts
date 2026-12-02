@@ -1,4 +1,30 @@
-import type { Role } from "@/lib/game/types";
+import type { ReminderId, Role, RoleType } from "@/lib/game/types";
+
+/** Marker names. The first five are from the character sheet (Romanian); the rest are app-only (English). */
+export const REMINDER_LABELS: Record<ReminderId, string> = {
+  otravit: "Otrăvit",
+  protejat: "Protejat",
+  stapan: "Stăpân",
+  "fals-mafiot": "Fals Mafiot",
+  ametit: "Amețit",
+  "mort-azi": "Killed tonight",
+  "executat-azi": "Executed today",
+  "putere-folosita": "Power used",
+};
+
+export const ROLE_TYPES: RoleType[] = ["cetatean", "strain", "impostor", "mafia"];
+export const TYPE_LABELS: Record<RoleType, string> = {
+  cetatean: "Cetățeni",
+  strain: "Străini",
+  impostor: "Impostori",
+  mafia: "Mafia",
+};
+export const TYPE_SINGULAR: Record<RoleType, string> = {
+  cetatean: "Cetățean",
+  strain: "Străin",
+  impostor: "Impostor",
+  mafia: "Mafiot",
+};
 
 export const ROLES: Role[] = [
   // CETĂȚENI

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Lato, Playfair_Display } from "next/font/google";
+import { Toaster } from "@/components/ui/Toast";
 import "./globals.css";
 
 const playfair = Playfair_Display({
@@ -26,7 +27,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ro" className={`${playfair.variable} ${lato.variable}`}>
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh">
+        {children}
+        <Toaster />
+      </body>
     </html>
   );
 }

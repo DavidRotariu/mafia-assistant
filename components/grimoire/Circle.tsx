@@ -1,0 +1,77 @@
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import type { Player } from "@/lib/game/types";
+import { DeadVoteDot, MarkerChips, roleInfo, teamBorder, teamText } from "./bits";
+import { circleLayout } from "./layout";
+
+export function Circle({
+  players,
+  blur,
+  onTap,
+  center,
+}: {
+  players: Player[];
+  blur: boolean;
+  onTap: (id: string) => void;
+  center: ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
+    ro.observe(ref.current!);
+    return () => ro.disconnect();
+  }, []);
+
+  const { w, h, points } = circleLayout(players.length, size.w, size.h);
+  const fontSize = Math.max(9, Math.min(14, w / 7));
+
+  return (
+    <div ref={ref} className="relative h-full w-full">
+      {size.w > 0 && (
+        <>
+          <div className="absolute inset-0 flex items-center justify-center">{center}</div>
+          {players.map((p, i) => {
+            const { role, thinks } = roleInfo(p);
+            return (
+              <button
+                key={p.id}
+                onClick={() => onTap(p.id)}
+                style={{ left: points[i].x - w / 2, top: points[i].y - h / 2, width: w, height: h, fontSize }}
+                className={`absolute flex flex-col items-center justify-center overflow-visible rounded-xl border-2 bg-card px-1 leading-tight shadow-sm ${
+                  blur || !role ? "border-line" : teamBorder(p)
+                } ${p.alive ? "" : "bg-line/60"}`}
+              >
+                <span className="absolute -top-[0.75em] -left-[0.75em] grid size-[1.6em] place-items-center rounded-full bg-paper text-[0.75em] font-black text-muted ring-1 ring-line">
+                  {p.seat + 1}
+                </span>
+                {!p.alive && (
+                  <span aria-label="Dead" className="absolute -top-2 -right-2 text-[15px] leading-none">
+                    ☠
+                  </span>
+                )}
+                <span className={`w-full truncate text-center font-bold ${p.alive ? "" : "text-muted line-through"}`}>
+                  {p.name}
+                </span>
+                {!blur && role && (
+                  <span
+                    className={`w-full truncate text-center font-display font-bold ${teamText(p)} ${p.alive ? "" : "opacity-60"}`}
+                  >
+                    {role.name}
+                  </span>
+                )}
+                {!blur && thinks && <span className="w-full truncate text-center text-[0.8em] text-muted">crede: {thinks}</span>}
+                {!blur && p.reminders.length > 0 && (
+                  // Big tokens: up to 2 rows of chips. Small tokens: 1 chip + "+n".
+                  <span className="mt-0.5 w-full overflow-hidden" style={{ maxHeight: w >= 96 ? "2.7em" : "1.35em" }}>
+                    <MarkerChips player={p} max={w >= 96 ? 3 : 1} />
+                  </span>
+                )}
+                <DeadVoteDot player={p} className="absolute -bottom-1.5 left-1/2 -translate-x-1/2" />
+              </button>
+            );
+          })}
+        </>
+      )}
+    </div>
+  );
+}

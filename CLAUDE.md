@@ -12,7 +12,28 @@ A mobile-first web app that a Narrator uses on their phone to run our in-person 
   step-by-step night script in the correct order, day tools (nominations, votes needed = ceil(alive/2), execution),
   win detection, undo for every action.
 - Runs fully on the phone: no backend, works offline, state survives refresh.
-- UI language: Romanian. Code, comments, identifiers: English.
+- UI language: English, except the Romanian game terms listed under Decisions. Code, comments, identifiers: English.
+
+## Decisions (from the owner — follow these)
+
+1. **Role dealing:** random by default ("Deal random" is the main button); manual picking exists as an override.
+2. **Rules are suggestions, not locks.** The Narrator always has full control. When something breaks a rule (wrong
+   role counts, a second execution in a day, a dead player nominating), show a clear warning with the reason, but
+   still allow it. Never disable an action just because it's against the rules. (Disabling is fine only when the
+   app literally can't do it, e.g. no count table below 5 or above 20 players.)
+3. **Language:** the app UI is in English. Only these stay in Romanian, exactly as on the character sheet: role
+   names, role power and example text, team and type names (Cetățeni, Străini, Impostori, Mafia, Buni, Răi, Mafiot)
+   and marker names (Otrăvit, Protejat, Stăpân, Fals Mafiot, Amețit). Everything else is English ("New game",
+   "Kill", "Night 2", "Votes needed").
+4. **Night prompts (milestone 4):** each night step suggests what to tell or show the player according to the rules,
+   computed from the true game state (e.g. Vecin: "Show 1 finger"). If the player is Otrăvit or is the Amețit, the
+   step points out that they can be given false info, and the Narrator can pick a different answer.
+5. Accepted: Tailwind 4 `@theme` tokens; 16–20 players add Cetățeni; the reminder mapping below; blocking setup
+   above 20 players; repeating a Cetățean at 19–20; the reveal step not being saved.
+6. **Bottom sheets are vaul**, and every confirmation is a vaul sheet (`ConfirmSheet`), never `window.confirm`.
+7. **Undo** must feel instant and show a toast saying what was undone ("Undid: Rebeca (Doctor) was killed").
+8. **Log entries** are English with Romanian role names; the phase is stored separately ("Night 2" + "Rebeca (Doctor)
+   was killed").
 
 ## Stack
 
@@ -23,8 +44,7 @@ A mobile-first web app that a Narrator uses on their phone to run our in-person 
   stack of previous `GameState` snapshots (capped at 200).
 - Game rules live in pure functions under `lib/game/`, separate from UI. Store changes go through
   `apply(fn: GameState => GameState)`, which pushes the previous state onto the undo stack.
-- Later: @dnd-kit/sortable (seat reorder), vaul or Radix Dialog (bottom sheets), Serwist (PWA), more Vitest tests
-  for `lib/game`.
+- @dnd-kit/sortable (seat reorder), vaul (bottom sheets). Later: Serwist (PWA).
 - Tooling: ESLint (`npm run lint`), Prettier (`npm run format`), Vitest (`npm test`).
 
 ## Commands
@@ -36,8 +56,33 @@ A mobile-first web app that a Narrator uses on their phone to run our in-person 
 
 ## Conventions / gotchas
 
-- Anything reading the persisted store must wait for client mount (see `useMounted` in `app/page.tsx`), otherwise
-  static prerender (no game) and client (saved game) mismatch on hydration.
+- Anything reading the persisted store must wait for client mount (`useMounted` in `store/game.ts`; `SetupShell`
+  already does this), otherwise static prerender (no game) and client (saved game) mismatch on hydration.
+- Every game change goes through `apply(fn)` with a pure function from `lib/game/`, so it's undoable. Game actions
+  (`lib/game/actions.ts`) return `{ state, warnings }` and log themselves; call them via the store's `act(fn)`, which
+  returns the warnings — show them with `toast(w, "warn")`, never a blocking dialog. UI-only state (open sheets,
+  reveal progress, circle/list view) stays in React state; `blur` is UI state in the store (saved, not undoable).
+- `undo()` returns the text of the newest log entry it removed (or "last change"), for the undo toast.
+- Marker expiry lives only in `REMINDER_EXPIRY` (`lib/game/actions.ts`): Protejat and Executed today at dawn;
+  Otrăvit, Stăpân and Killed tonight at dusk. `executedToday` is cleared at dawn (the Gropar uses it that night).
+- Marker names: `REMINDER_LABELS` in `lib/data/roles.ts`. Otrăvit, Protejat, Stăpân, Fals Mafiot, Amețit are
+  Romanian (character sheet); Killed tonight / Executed today / Power used are app-only, so English.
+- Circle layout (`components/grimoire/layout.ts`) spaces tokens evenly by arc length on an ellipse and picks the
+  biggest token (44–112px wide, ≥ 44px tall) that doesn't overlap; `tests/layout.test.ts` checks 5–20 on 375px.
+- Toasts: `toast()` / `<Toaster/>` in `components/ui/Toast.tsx` (mounted in the root layout).
+- The player sheet always offers every action (Kill, Execute, Shot by Vânător, Revive, Dead vote, Change role);
+  only the emphasis changes with alive/dead.
+- `players` is always kept in seat order (`players[i].seat === i`); use `renumber()` after adding/removing.
+- Player ids use `Math.random`, not `crypto.randomUUID` (needs a secure context; the phone may use plain http on LAN).
+- `lastNames` lives in the store beside `game` (same localStorage key), so "Delete game" keeps it.
+- Setup extras are stored on players: Amețit's fake role = `shownRoleId`; Fals Mafiot = a `fals-mafiot` reminder
+  (`fromRoleId: 'profet'`). `setRole()` keeps both consistent after manual overrides.
+- Bottom sheets: `Sheet` / `ConfirmSheet` in `components/ui/Sheet.tsx` (vaul). Don't add `"use client"` to
+  components only used from client pages (Next's editor plugin then flags function props).
+- 19–20 players: there are only 13 Cetățeni, so dealing repeats Cetățeni (shown as a duplicate warning), and the
+  Amețit's fake role may have to be one that's in play.
+- Rule-breaking setups produce warnings from `validateSetup()`; nothing is blocked except player counts outside 5–20
+  (no count table).
 - Read `node_modules/next/dist/docs/` before using Next APIs (see AGENTS.md); this Next version differs from older
   training data.
 
@@ -46,9 +91,11 @@ A mobile-first web app that a Narrator uses on their phone to run our in-person 
 ```
 app/            page.tsx = Home; setup/players, setup/roles, setup/extras, setup/reveal;
                 game = Grimoire, game/night, game/day; roles = TEMP design check page
-components/     grimoire/, night/, day/, ui/ (Button, RoleCard, TeamBadge)
-lib/data/       roles.ts, counts.ts
-lib/game/       types.ts; later actions.ts, night.ts, win.ts, setup.ts
+components/     setup/ (SetupShell); grimoire/ (Circle, layout.ts, PlayerList, PlayerSheet, bits);
+                ui/ (Button, RoleCard [compact|normal|large], RolePicker, TeamBadge, Sheet+ConfirmSheet, Toast,
+                WarningList); later night/, day/
+lib/data/       roles.ts (+ ROLE_TYPES, TYPE_LABELS, TYPE_SINGULAR, REMINDER_LABELS), counts.ts
+lib/game/       types.ts, setup.ts, actions.ts; later night.ts, win.ts
 store/game.ts
 tests/
 ```
@@ -116,13 +163,21 @@ extra players are added as Cetățeni (decision: open to change). Throws outside
 ## Milestones
 
 1. **Skeleton** ✅ — scaffold, types/roles/counts, store with persist + undo, Button/RoleCard/TeamBadge, Home screen
-   ("Joc nou", "Continuă jocul" if a saved game exists, "Șterge jocul" with confirm), temporary `/roles` page, Vitest
+   ("New game", "Continue game" if a saved game exists, "Delete game" with confirm), temporary `/roles` page, Vitest
    data tests.
-2. Setup (players + reorder, deal roles random/manual, Nobil/Amețit/Profet extras, show-roles screen with tap-to-hide)
-3. Grimoire (circle + list view, player bottom sheet: kill, revive, execute, markers, dead vote; undo; privacy blur)
+2. **Setup** ✅ — `lib/game/setup.ts` + tests; `/setup/players` (add, rename
+   in place, remove, drag reorder via handle, "Use last players"), `/setup/roles` (counts summary, Deal random /
+   Re-deal, per-seat role picker sheet, warnings + "Continue anyway"), `/setup/extras` (Amețit fake role, Fals
+   Mafiot; auto-skipped when neither is in play), `/setup/reveal` (pass-the-phone, Amețit sees fake card, Skip
+   reveal, Start night 1 → `/game`).
+3. **Grimoire** ✅ (awaiting owner review, not committed) — `lib/game/actions.ts` + tests (kill, execute, revive,
+   dead vote, markers, changeRole, nextPhase with marker expiry, votesNeeded); `/game` with header (phase, Log,
+   Hide/Show blur, List/Circle, Undo), circle view (list by default above 12 players), centre stats, player sheet,
+   log sheet, next-phase confirm sheet; vaul for all sheets; undo toasts.
 4. Night script generated from roles in play
 5. Day (nominations, votes needed, execution, Copil/Martir triggers)
 6. Win checks (Mafiot dead incl. Omul din umbră swap at ≥5 alive, 2 alive left, Martir executed, Primar) + game log
 7. PWA, offline, wake lock, night dimming, deploy to Vercel
 
-Status notes: Home's "Joc nou" routes to `/setup/players` and "Continuă jocul" to `/game`; both 404 until M2/M3.
+Status notes: "Continue game" goes to `/setup/players` while the phase is still setup, else `/game`. Milestones 2
+and 3 are uncommitted until the owner reviews them.
