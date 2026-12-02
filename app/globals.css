@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+/* Design tokens (Tailwind v4: the theme lives here, not in tailwind.config). */
+@theme {
+  --color-paper: #f4efe4;
+  --color-card: #fffcf6;
+  --color-line: #d9ccb8;
+  --color-good: #1e3f73;
+  --color-good-tint: #e9eef6;
+  --color-evil: #8b1e24;
+  --color-evil-tint: #f6e8e6;
+  --color-ink: #2b2722;
+  --color-muted: #7a7063;
+  --color-dark: #2b2622;
+
+  --font-display: var(--font-playfair), Georgia, serif;
+  --font-sans: var(--font-lato), system-ui, sans-serif;
+}
+
+body {
+  @apply bg-paper font-sans text-ink antialiased;
+}
