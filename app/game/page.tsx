@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Circle } from "@/components/grimoire/Circle";
+import { GameAlerts } from "@/components/grimoire/GameAlerts";
+import { LogList } from "@/components/grimoire/LogList";
 import { PlayerList } from "@/components/grimoire/PlayerList";
 import { PlayerSheet } from "@/components/grimoire/PlayerSheet";
 import { Button } from "@/components/ui/Button";
@@ -18,6 +20,7 @@ import {
   phaseLabel,
   votesNeeded,
 } from "@/lib/game/actions";
+import { declareWinner } from "@/lib/game/win";
 import { useGameStore, useMounted } from "@/store/game";
 
 const LIST_ABOVE = 12;
@@ -25,10 +28,10 @@ const LIST_ABOVE = 12;
 export default function GamePage() {
   const router = useRouter();
   const mounted = useMounted();
-  const { game, history, undo, blur, toggleBlur, act } = useGameStore();
+  const { game, history, undo, blur, toggleBlur, act, apply } = useGameStore();
   const [view, setView] = useState<"circle" | "list" | null>(null);
   const [tapped, setTapped] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<"log" | "next" | null>(null);
+  const [sheet, setSheet] = useState<"menu" | "next" | null>(null);
 
   if (!mounted) return null;
   if (!game)
@@ -81,8 +84,8 @@ export default function GamePage() {
           {night ? "☾ " : "☀ "}
           {phaseLabel(phase)}
         </h1>
-        <button className={headerBtn} onClick={() => setSheet("log")}>
-          Log
+        <button className={headerBtn} onClick={() => setSheet("menu")}>
+          Menu
         </button>
         <button className={headerBtn} onClick={toggleBlur} aria-pressed={blur} aria-label="Hide roles">
           {blur ? "Show" : "Hide"}
@@ -167,20 +170,31 @@ export default function GamePage() {
         )}
       </ConfirmSheet>
 
-      <Sheet open={sheet === "log"} onClose={() => setSheet(null)} title="Game log">
-        {game.log.length === 0 ? (
-          <p className="text-muted">Nothing has happened yet.</p>
-        ) : (
-          <ol className="divide-y divide-line">
-            {[...game.log].reverse().map((e, i) => (
-              <li key={i} className="py-2">
-                <span className="mr-2 text-[11px] font-black tracking-wider text-muted uppercase">{e.phase}</span>
-                {e.text}
-              </li>
+      <Sheet open={sheet === "menu"} onClose={() => setSheet(null)} title="Game">
+        <section className="mb-5">
+          <h3 className="mb-2 text-[11px] font-black tracking-wider text-muted uppercase">Declare winner</h3>
+          <p className="mb-2 text-sm text-muted">For a win the app can&rsquo;t detect. You&rsquo;ll confirm it on the next screen.</p>
+          <div className="flex gap-2">
+            {(["good", "evil"] as const).map((t) => (
+              <Button
+                key={t}
+                variant={t === "good" ? "primary" : "evil"}
+                className="flex-1"
+                onClick={() => {
+                  setSheet(null);
+                  apply((g) => declareWinner(g, t));
+                }}
+              >
+                {t === "good" ? "Buni win" : "Răii win"}
+              </Button>
             ))}
-          </ol>
-        )}
+          </div>
+        </section>
+        <h3 className="mb-2 text-[11px] font-black tracking-wider text-muted uppercase">Game log</h3>
+        <LogList log={game.log} />
       </Sheet>
+
+      <GameAlerts />
     </div>
   );
 }

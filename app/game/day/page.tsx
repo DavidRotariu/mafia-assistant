@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { VoteCounter } from "@/components/day/VoteCounter";
+import { GameAlerts } from "@/components/grimoire/GameAlerts";
 import { Button } from "@/components/ui/Button";
 import { PlayerPicker } from "@/components/ui/PlayerPicker";
 import { Sheet } from "@/components/ui/Sheet";
@@ -267,6 +268,8 @@ export default function DayPage() {
           />
         )}
       </Sheet>
+
+      <GameAlerts />
     </div>
   );
 }

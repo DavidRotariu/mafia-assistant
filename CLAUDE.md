@@ -99,6 +99,18 @@ A mobile-first web app that a Narrator uses on their phone to run our in-person 
   nothing, power spent) and sets `dayOver`. Vânător: `shotOutcome()` + `vanatorShoot()` (adds Power used always).
   `endDay(state, executeId | null)` executes then starts the night in one undo step. The Primar banner uses
   `primarWinsWithoutExecution()` (3 alive incl. a non-Otrăvit Primar).
+- Win checks (`lib/game/win.ts`): the store's `apply()` runs `reviewAfter(before, after)` on every change, in the same
+  undo step. It derives a `WinEvent` (deaths, execution, alive just before, who was Otrăvit just before — dusk clears
+  Otrăvit in the same change that ends a day — and whether a day ended), sets `pendingTakeover` (Omul din umbră alive,
+  not Otrăvit, ≥ 5 alive just before the Bau-bau died) and `pendingWin` from `checkWin()`. The app never sets
+  `winner` itself: `GameAlerts` (on /game, /game/night, /game/day) shows the takeover banner and the full-screen win
+  screen; "Confirm win" → `confirmWin()`, "Keep playing" → `keepPlaying()`. Order in `checkWin`: Martir executed
+  (real, not Otrăvit) → Răii; Bau-bau dead without takeover (and not a night self-kill with an Impostor alive) →
+  Buni; ≤ 2 alive after a death → Răii; day ended without execution with 3 alive incl. the real, non-Otrăvit Primar →
+  Buni. "Declare winner" (Grimoire → Menu) sets `pendingWin` for confirmation.
+- Log: `LogList` (grouped by phase, filters, "Copy log" with an http fallback since the clipboard API needs https);
+  copied text is `Phase: text` per line. Night picks log as "Ioana (Otrăvitor) poisoned Vlad"; `execute(s, id,
+  detail)` adds "(5 votes)" / "(Copil)".
 - Bottom sheets: `Sheet` / `ConfirmSheet` in `components/ui/Sheet.tsx` (vaul). Don't add `"use client"` to
   components only used from client pages (Next's editor plugin then flags function props).
 - 19–20 players: there are only 13 Cetățeni, so dealing repeats Cetățeni (shown as a duplicate warning), and the
@@ -113,11 +125,11 @@ A mobile-first web app that a Narrator uses on their phone to run our in-person 
 ```
 app/            page.tsx = Home; setup/players, setup/roles, setup/extras, setup/reveal;
                 game = Grimoire, game/night = night script, game/day = day tools; roles = TEMP design check page
-components/     setup/ (SetupShell); grimoire/ (Circle, layout.ts, PlayerList, PlayerSheet, bits);
+components/     setup/ (SetupShell); grimoire/ (Circle, layout.ts, PlayerList, PlayerSheet, bits, GameAlerts, LogList);
                 ui/ (Button, PlayerPicker, RoleCard [compact|normal|large], RolePicker, TeamBadge, Sheet+ConfirmSheet,
                 Toast, WarningList); day/ (VoteCounter)
 lib/data/       roles.ts (+ ROLE_TYPES, TYPE_LABELS, TYPE_SINGULAR, REMINDER_LABELS), counts.ts
-lib/game/       types.ts, setup.ts, actions.ts, night.ts, day.ts; later win.ts
+lib/game/       types.ts, setup.ts, actions.ts, night.ts, day.ts, win.ts
 store/game.ts
 tests/
 ```
@@ -133,7 +145,7 @@ interface Player { id: string; name: string; seat: number; roleId: string | null
 type Phase = { kind: 'setup' } | { kind: 'night'; number: number; step: number } | { kind: 'day'; number: number };
 interface Nomination { nominator: string; nominee: string; voters: string[]; votes: number; locked: boolean; needed?: number; usedDeadVotes: string[]; copil?: 'executed' | 'spion' | 'no-effect' | 'powerless' }
 interface LogEntry { at: string; phase: string; text: string }
-interface GameState { version: 1; players: Player[]; phase: Phase; nominations: Nomination[]; executedToday: string | null; log: LogEntry[]; winner?: Team; dayOver?: boolean; night?: NightRecord; bluffs?: string[]; newMafiot?: {...} }
+interface GameState { version: 1; players: Player[]; phase: Phase; nominations: Nomination[]; executedToday: string | null; log: LogEntry[]; winner?: Team; pendingWin?: { winner: Team; reason: string }; pendingTakeover?: string; dayOver?: boolean; night?: NightRecord; bluffs?: string[]; newMafiot?: {...} }
 ```
 
 ## Role data (`lib/data/roles.ts`)
@@ -204,7 +216,11 @@ extra players are added as Cetățeni (decision: open to change). Throws outside
    incl. Spion/Amețit/Otrăvit, Vânător incl. Mistic/Otrăvit, one execution per day, Primar banner); `/game/day`
    (stats, nomination cards with status, New nomination sheet, vote counter sheet with Lock vote, Vânător sheet,
    End day sheet → night script); Grimoire "Day tools" button.
-6. Win checks (Mafiot dead incl. Omul din umbră swap at ≥5 alive, 2 alive left, Martir executed, Primar) + game log
+6. **Win checks + log** ✅ — `lib/game/win.ts` + tests (every condition and edge case incl. takeover at 5 vs 4 alive,
+   Otrăvit/dead Omul din umbră, Martir Otrăvit/night/Vânător, Primar real/Amețit/Otrăvit, 2 alive at night, night
+   self-kill); takeover banner; win screen with roles + log, Confirm win / Keep playing; Grimoire Menu (Declare winner,
+   log); log grouping/filters/Copy log; Home "Game over" + "New game, same players" → Roles.
 7. PWA, offline, wake lock, night dimming, deploy to Vercel
 
-Status notes: "Continue game" goes to `/setup/players` while the phase is still setup, else `/game`.
+Status notes: "Continue game" goes to `/setup/players` while the phase is still setup, else `/game`. Once `winner` is
+set, Home shows "Game over" with "New game, same players" (store `newGame(names)`) and "Review last game".

@@ -99,7 +99,7 @@ export function nominate(s: GameState, nominatorId: string, nomineeId: string): 
       st = withLog(st, `Copil (${target.name}) nominated, but their power doesn't work (${target.roleId === "ametit" ? "Amețit" : "Otrăvit"}); it's spent`);
     } else if (byRole?.type === "cetatean") {
       copil = "executed";
-      const r = execute(st, nominatorId);
+      const r = execute(st, nominatorId, "Copil");
       w.push(...r.warnings.filter((x) => !x.startsWith("Executions happen")));
       st = { ...withLog(r.state, `Copil: ${by.name} nominated the Copil and was executed. The day ends.`), dayOver: true };
     } else if (by.roleId === "spion") {
@@ -118,7 +118,7 @@ export function nominate(s: GameState, nominatorId: string, nomineeId: string): 
 export function copilTrigger(s: GameState, index: number): ActionResult {
   const n = s.nominations[index];
   if (!n) return { state: s, warnings: [] };
-  const r = execute(s, n.nominator);
+  const r = execute(s, n.nominator, "Copil");
   const st = setNomination({ ...r.state, dayOver: true }, index, { ...n, copil: "executed" });
   return { state: withLog(st, "Copil: triggered on the Spion. The day ends."), warnings: r.warnings };
 }
@@ -235,7 +235,8 @@ export function endDay(s: GameState, executeId: string | null): ActionResult {
   let st = s;
   const w: string[] = [];
   if (executeId) {
-    const r = execute(st, executeId);
+    const voted = [...s.nominations].reverse().find((n) => n.nominee === executeId && n.locked);
+    const r = execute(st, executeId, voted ? `${voted.votes} votes` : undefined);
     st = r.state;
     w.push(...r.warnings);
   } else st = withLog(st, `Day ${day} ended with no execution`);

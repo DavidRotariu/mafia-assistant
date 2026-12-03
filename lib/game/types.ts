@@ -88,6 +88,10 @@ export interface GameState {
   executedToday: string | null;
   log: LogEntry[];
   winner?: Team;
+  /** A win the app detected, waiting for the Narrator to confirm it or keep playing. */
+  pendingWin?: { winner: Team; reason: string };
+  /** The Bau-bau died and this Omul din umbră may take over: waiting for the Narrator to apply it. */
+  pendingTakeover?: string;
   /** The day ended early (the Copil's power executed the nominator): no more nominations. */
   dayOver?: boolean;
   night?: NightRecord;

@@ -429,9 +429,11 @@ function withInput(s: GameState, stepId: string, patch: Partial<StepInput>): Gam
 }
 
 /** Remove marker `id` from everyone, then give it to `targetId` (Otrăvit / Protejat / Stăpân are one per night). */
-function replaceMarker(s: GameState, id: ReminderId, fromRoleId: string, targetId: string): ActionResult {
+function replaceMarker(s: GameState, id: ReminderId, fromRoleId: string, targetId: string, text: string): ActionResult {
   const cleared = { ...s, players: s.players.map((p) => (has(p, id) ? { ...p, reminders: p.reminders.filter((r) => r.id !== id) } : p)) };
-  return addReminder(cleared, targetId, id, fromRoleId);
+  const r = addReminder(cleared, targetId, id, fromRoleId);
+  // Replace addReminder's generic log line with what happened ("Ioana (Otrăvitor) poisoned Vlad").
+  return { ...r, state: { ...r.state, log: [...r.state.log.slice(0, -1), { ...r.state.log.at(-1)!, text }] } };
 }
 
 /** Undo the kill this step made earlier (on a re-pick). */
@@ -467,12 +469,15 @@ export function nightPick(s: GameState, stepId: string, targetIds: string[]): Ac
 
   switch (step.roleId) {
     case "otravitor":
-      return replaceMarker(st, "otravit", "otravitor", t);
+      return replaceMarker(st, "otravit", "otravitor", t, `${actor.name} (${step.title}) poisoned ${names[0]}`);
     case "doctor":
     case "sclav": {
       if (t === actor.id) warnings.push(`${actor.name} chose themself, which the rules don't allow.`);
       if (powerless) break;
-      const r = replaceMarker(st, step.roleId === "doctor" ? "protejat" : "stapan", step.roleId, t);
+      const r =
+        step.roleId === "doctor"
+          ? replaceMarker(st, "protejat", "doctor", t, `${actor.name} (Doctor) protected ${names[0]}`)
+          : replaceMarker(st, "stapan", "sclav", t, `${actor.name} (Sclav) chose ${names[0]} as Stăpân`);
       return { state: r.state, warnings: [...warnings, ...r.warnings] };
     }
     case "bau-bau": {

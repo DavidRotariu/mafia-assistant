@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { GameAlerts } from "@/components/grimoire/GameAlerts";
 import { PlayerPicker } from "@/components/ui/PlayerPicker";
 import { Button } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
@@ -133,6 +134,7 @@ export default function NightPage() {
           )}
         </div>
       </footer>
+      <GameAlerts />
     </div>
   );
 }

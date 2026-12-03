@@ -63,7 +63,8 @@ export function kill(s: GameState, playerId: string, cause: KillCause): ActionRe
   });
 }
 
-export function execute(s: GameState, playerId: string): ActionResult {
+/** `detail` goes in brackets in the log, e.g. "5 votes" or "Copil". */
+export function execute(s: GameState, playerId: string, detail?: string): ActionResult {
   return onPlayer(s, playerId, (p) => {
     const w: string[] = [];
     if (s.phase.kind !== "day") w.push("Executions happen during the day.");
@@ -73,7 +74,7 @@ export function execute(s: GameState, playerId: string): ActionResult {
       w.push(`${prev?.name ?? "Someone"} was already executed today.`);
     }
     if (p.roleId === "martir") w.push("Martir executed: Răii win (by the rules).");
-    return { player: { ...p, alive: false }, text: `${who(p)} was executed`, warnings: w, extra: { executedToday: p.id } };
+    return { player: { ...p, alive: false }, text: `${who(p)} was executed${detail ? ` (${detail})` : ""}`, warnings: w, extra: { executedToday: p.id } };
   });
 }
 
