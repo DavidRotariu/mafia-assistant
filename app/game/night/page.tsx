@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { PlayerPicker } from "@/components/night/PlayerPicker";
+import { PlayerPicker } from "@/components/ui/PlayerPicker";
 import { Button } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
 import { ROLES_BY_ID } from "@/lib/data/roles";

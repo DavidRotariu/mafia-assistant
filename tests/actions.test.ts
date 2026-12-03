@@ -152,7 +152,7 @@ describe("nextPhase", () => {
   const markers = (s: GameState) => s.players.flatMap((p) => p.reminders.map((r) => r.id)).sort();
 
   it("night N → day N: Protejat expires at dawn, clears executedToday and nominations", () => {
-    const s = { ...withMarkers({ kind: "night", number: 2, step: 3 }), executedToday: "x", nominations: [{ by: "a", target: "b", votes: 3 }] };
+    const s = { ...withMarkers({ kind: "night", number: 2, step: 3 }), executedToday: "x", nominations: [{ nominator: "a", nominee: "b", voters: [], votes: 3, locked: true, usedDeadVotes: [] }] };
     expect(expiringOnNextPhase(s).map((e) => e.reminderId)).toEqual(["protejat"]);
     const r = nextPhase(s);
     expect(r.state.phase).toEqual({ kind: "day", number: 2 });

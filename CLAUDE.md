@@ -90,6 +90,15 @@ A mobile-first web app that a Narrator uses on their phone to run our in-person 
   step id + a re-roll counter, so they're stable between renders.
 - `changeRole()` to a Mafia role sets `state.newMafiot`, which adds the "New Bau-bau" wake step (order 4 if it happened
   during the day, right after the Bau-bau step if during the night).
+- Day (`lib/game/day.ts`): a nomination is created by `nominate()`, hands are raised with `toggleVoter()` (voters kept
+  in voting order; a dead voter's dead vote is used, and given back on un-tick only if this nomination used it), and
+  `lockVote()` makes it count, saving `needed` = votes needed with the players alive at that moment. `blockInfo()`
+  derives everything else (statuses, who's on the block, the number to beat): ≥ needed AND > today's highest; a tie
+  with the highest clears the block but keeps that count to beat. The Copil fires inside `nominate()` (first time
+  only; uses the nominator's true role; Spion → "Trigger anyway" via `copilTrigger()`; Otrăvit/Amețit Copil →
+  nothing, power spent) and sets `dayOver`. Vânător: `shotOutcome()` + `vanatorShoot()` (adds Power used always).
+  `endDay(state, executeId | null)` executes then starts the night in one undo step. The Primar banner uses
+  `primarWinsWithoutExecution()` (3 alive incl. a non-Otrăvit Primar).
 - Bottom sheets: `Sheet` / `ConfirmSheet` in `components/ui/Sheet.tsx` (vaul). Don't add `"use client"` to
   components only used from client pages (Next's editor plugin then flags function props).
 - 19–20 players: there are only 13 Cetățeni, so dealing repeats Cetățeni (shown as a duplicate warning), and the
@@ -103,12 +112,12 @@ A mobile-first web app that a Narrator uses on their phone to run our in-person 
 
 ```
 app/            page.tsx = Home; setup/players, setup/roles, setup/extras, setup/reveal;
-                game = Grimoire, game/night = night script; later game/day; roles = TEMP design check page
+                game = Grimoire, game/night = night script, game/day = day tools; roles = TEMP design check page
 components/     setup/ (SetupShell); grimoire/ (Circle, layout.ts, PlayerList, PlayerSheet, bits);
-                ui/ (Button, RoleCard [compact|normal|large], RolePicker, TeamBadge, Sheet+ConfirmSheet, Toast,
-                WarningList); night/ (PlayerPicker); later day/
+                ui/ (Button, PlayerPicker, RoleCard [compact|normal|large], RolePicker, TeamBadge, Sheet+ConfirmSheet,
+                Toast, WarningList); day/ (VoteCounter)
 lib/data/       roles.ts (+ ROLE_TYPES, TYPE_LABELS, TYPE_SINGULAR, REMINDER_LABELS), counts.ts
-lib/game/       types.ts, setup.ts, actions.ts, night.ts; later win.ts
+lib/game/       types.ts, setup.ts, actions.ts, night.ts, day.ts; later win.ts
 store/game.ts
 tests/
 ```
@@ -122,9 +131,9 @@ type ReminderId = 'otravit' | 'protejat' | 'stapan' | 'fals-mafiot' | 'mort-azi'
 interface Role { id: string; name: string; type: RoleType; team: Team; power: string; example: string; firstNight?: number; otherNights?: number; reminders: ReminderId[]; setup?: 'nobil' | 'ametit' | 'profet'; }
 interface Player { id: string; name: string; seat: number; roleId: string | null; shownRoleId?: string; alive: boolean; deadVoteUsed: boolean; reminders: { id: ReminderId; fromRoleId: string }[]; }
 type Phase = { kind: 'setup' } | { kind: 'night'; number: number; step: number } | { kind: 'day'; number: number };
-interface Nomination { by: string; target: string; votes: number }
+interface Nomination { nominator: string; nominee: string; voters: string[]; votes: number; locked: boolean; needed?: number; usedDeadVotes: string[]; copil?: 'executed' | 'spion' | 'no-effect' | 'powerless' }
 interface LogEntry { at: string; phase: string; text: string }
-interface GameState { version: 1; players: Player[]; phase: Phase; nominations: Nomination[]; executedToday: string | null; log: LogEntry[]; winner?: Team; }
+interface GameState { version: 1; players: Player[]; phase: Phase; nominations: Nomination[]; executedToday: string | null; log: LogEntry[]; winner?: Team; dayOver?: boolean; night?: NightRecord; bluffs?: string[]; newMafiot?: {...} }
 ```
 
 ## Role data (`lib/data/roles.ts`)
@@ -191,7 +200,10 @@ extra players are added as Cetățeni (decision: open to change). Throws outside
    per-role suggestions with Spion/Mistic alternatives, Bau-bau resolution incl. Protejat/Soldat/Primar/self-kill
    and successor, Martor/Gropar conditions); `/game/night` (one step per screen, progress, wake/sleep hints, picker,
    dawn summary → Start day); Grimoire "Night script" button; setup and "Start night N" open the script.
-5. Day (nominations, votes needed, execution, Copil/Martir triggers)
+5. **Day** ✅ — `lib/game/day.ts` + tests (voting order, on-the-block + tie rule, dead votes, Sclav warning, Copil
+   incl. Spion/Amețit/Otrăvit, Vânător incl. Mistic/Otrăvit, one execution per day, Primar banner); `/game/day`
+   (stats, nomination cards with status, New nomination sheet, vote counter sheet with Lock vote, Vânător sheet,
+   End day sheet → night script); Grimoire "Day tools" button.
 6. Win checks (Mafiot dead incl. Omul din umbră swap at ≥5 alive, 2 alive left, Martir executed, Primar) + game log
 7. PWA, offline, wake lock, night dimming, deploy to Vercel
 

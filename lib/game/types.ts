@@ -40,9 +40,19 @@ export type Phase =
   | { kind: "day"; number: number };
 
 export interface Nomination {
-  by: string;
-  target: string;
+  nominator: string;
+  nominee: string;
+  /** Who raised a hand, in voting order. */
+  voters: string[];
   votes: number;
+  /** "Lock vote" pressed: the count is final and counts for the block. */
+  locked: boolean;
+  /** Votes needed when the vote was locked (alive counted at that time). */
+  needed?: number;
+  /** Dead voters whose dead vote this nomination used up (given back if un-ticked). */
+  usedDeadVotes: string[];
+  /** The Copil was nominated for the first time: what happened. */
+  copil?: "executed" | "spion" | "no-effect" | "powerless";
 }
 
 export interface LogEntry {
@@ -78,6 +88,8 @@ export interface GameState {
   executedToday: string | null;
   log: LogEntry[];
   winner?: Team;
+  /** The day ended early (the Copil's power executed the nominator): no more nominations. */
+  dayOver?: boolean;
   night?: NightRecord;
   /** The Bau-bau's 3 bluff roles, chosen on the first night. */
   bluffs?: string[];

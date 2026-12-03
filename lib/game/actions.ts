@@ -31,7 +31,7 @@ const roleName = (p: Player) => (p.roleId ? ROLES_BY_ID[p.roleId]?.name : undefi
 /** "Rebeca (Doctor)", or just the name if no role. */
 export const who = (p: Player) => (roleName(p) ? `${p.name} (${roleName(p)})` : p.name);
 
-function withLog(s: GameState, text: string): GameState {
+export function withLog(s: GameState, text: string): GameState {
   return { ...s, log: [...s.log, { at: new Date().toISOString(), phase: phaseLabel(s.phase), text }] };
 }
 
@@ -171,7 +171,7 @@ export function nextPhase(s: GameState): ActionResult {
   );
   const reset =
     next.kind === "day"
-      ? { executedToday: null, nominations: [] }
+      ? { executedToday: null, nominations: [], dayOver: false }
       : next.kind === "night"
         ? { night: beginNight(s, next.number) }
         : {};

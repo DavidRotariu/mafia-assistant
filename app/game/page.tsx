@@ -124,6 +124,15 @@ export default function GamePage() {
               Start {nextLabel.toLowerCase()}
             </Button>
           </div>
+        ) : phase.kind === "day" ? (
+          <div className="flex gap-2">
+            <Button className="min-h-14 flex-[3] text-lg" onClick={() => router.push("/game/day")}>
+              ☀ Day tools
+            </Button>
+            <Button variant="secondary" className="min-h-14 flex-[2]" onClick={() => setSheet("next")}>
+              Start {nextLabel.toLowerCase()}
+            </Button>
+          </div>
         ) : (
           <Button className="min-h-14 text-lg" onClick={() => setSheet("next")}>
             Start {nextLabel.toLowerCase()}
