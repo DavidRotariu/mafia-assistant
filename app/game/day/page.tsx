@@ -1,14 +1,16 @@
 "use client";
 
+import { Crosshair, Sun } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { VoteCounter } from "@/components/day/VoteCounter";
 import { GameAlerts } from "@/components/grimoire/GameAlerts";
+import { ActionBar, GameHeader, PrimaryAction } from "@/components/grimoire/GameChrome";
 import { Button } from "@/components/ui/Button";
 import { PlayerPicker } from "@/components/ui/PlayerPicker";
 import { Sheet } from "@/components/ui/Sheet";
-import { toast } from "@/components/ui/Toast";
+import { runAction, toast } from "@/components/ui/Toast";
 import { aliveCount, kill, votesNeeded, type ActionResult } from "@/lib/game/actions";
 import {
   blockInfo,
@@ -43,7 +45,7 @@ const STATUS: Record<NominationStatus, { label: string; cls: string }> = {
 export default function DayPage() {
   const router = useRouter();
   const mounted = useMounted();
-  const { game, history, undo, act } = useGameStore();
+  const { game } = useGameStore();
   const [sheet, setSheet] = useState<SheetState>(null);
 
   if (!mounted) return null;
@@ -62,11 +64,7 @@ export default function DayPage() {
   const info = blockInfo(game);
   const name = (id: string | null) => players.find((p) => p.id === id)?.name ?? "?";
   const alive = aliveCount(game);
-  const run = (fn: (g: GameState) => ActionResult) => {
-    const w = act(fn);
-    w.forEach((x) => toast(x, "warn"));
-    return w;
-  };
+  const run = (fn: (g: GameState) => ActionResult, quiet = false) => runAction(fn, quiet);
   // Vânători who still have their shot (the Amețit-as-Vânător too: their shot just does nothing).
   const shooters = players.filter(
     (p) =>
@@ -77,22 +75,24 @@ export default function DayPage() {
 
   return (
     <div className="mx-auto flex h-dvh max-w-md flex-col">
-      <header className="flex shrink-0 items-center gap-1 border-b border-line px-1 pt-[env(safe-area-inset-top)]">
-        <Link href="/game" className="min-h-11 rounded-lg px-3 py-2.5 text-sm font-bold text-good">
-          ‹ Grimoire
-        </Link>
-        <h1 className="min-w-0 flex-1 truncate text-center font-display text-2xl font-black">☀ Day {day}</h1>
-        <button
-          disabled={!history.length}
-          onClick={() => {
-            const u = undo();
-            if (u) toast(`Undid: ${u}`);
-          }}
-          className="min-h-11 px-3 text-sm font-bold text-good disabled:opacity-30"
-        >
-          ↶ Undo
+      <GameHeader
+        back={{ href: "/game", label: "Grimoire" }}
+        title={
+          <>
+            <Sun aria-hidden className="size-5 shrink-0" />
+            Day {day}
+          </>
+        }
+      >
+        {shooter && (
+          <button onClick={() => setSheet({ kind: "shoot", result: null })} className="flex min-h-11 items-center gap-1 px-2 text-sm font-bold text-good">
+            <Crosshair aria-hidden className="size-4" /> Vânător
+          </button>
+        )}
+        <button onClick={() => setSheet({ kind: "end" })} className="min-h-11 px-2 text-sm font-bold text-good">
+          End day
         </button>
-      </header>
+      </GameHeader>
 
       <main className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
         <section className="mb-3 grid grid-cols-4 gap-1 rounded-lg border border-line bg-card px-1 py-2 text-center">
@@ -138,21 +138,13 @@ export default function DayPage() {
         )}
       </main>
 
-      <footer className="shrink-0 space-y-2 border-t border-line bg-paper px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
-        <Button className="min-h-14 text-lg" onClick={() => setSheet({ kind: "nominate", nominator: null })}>
-          New nomination
-        </Button>
-        <div className="flex gap-2">
-          {shooter && (
-            <Button variant="secondary" className="flex-1" onClick={() => setSheet({ kind: "shoot", result: null })}>
-              Vânător shoots
-            </Button>
-          )}
-          <Button variant="secondary" className="flex-1" onClick={() => setSheet({ kind: "end" })}>
-            End day
-          </Button>
-        </div>
-      </footer>
+      <ActionBar>
+        {game.dayOver ? (
+          <PrimaryAction onClick={() => setSheet({ kind: "end" })}>End day {day}</PrimaryAction>
+        ) : (
+          <PrimaryAction onClick={() => setSheet({ kind: "nominate", nominator: null })}>New nomination</PrimaryAction>
+        )}
+      </ActionBar>
 
       {/* New nomination: nominator, then nominee */}
       <Sheet
@@ -174,7 +166,7 @@ export default function DayPage() {
               onTap={(id) => {
                 if (!sheet.nominator) return setSheet({ kind: "nominate", nominator: id });
                 const nominator = sheet.nominator;
-                run((g) => nominate(g, nominator, id));
+                run((g) => nominate(g, nominator, id), true);
                 const after = useGameStore.getState().game;
                 const last = after?.nominations.at(-1);
                 const index = (after?.nominations.length ?? 1) - 1;
@@ -203,15 +195,6 @@ export default function DayPage() {
             onLock={() => {
               const i = sheet.index;
               run((g) => lockVote(g, i));
-              const g = useGameStore.getState().game!;
-              const st = blockInfo(g).statuses[i];
-              toast(
-                st === "on-the-block"
-                  ? `${name(g.nominations[i].nominee)} is on the block`
-                  : st === "tied"
-                    ? "Tied: nobody is on the block"
-                    : "Not enough votes",
-              );
               setSheet(null);
             }}
           />
@@ -245,7 +228,7 @@ export default function DayPage() {
                 awake={[]}
                 onTap={(targetId) => {
                   const outcome = shotOutcome(game, shooter.id, targetId);
-                  run((g) => vanatorShoot(g, shooter.id, targetId));
+                  run((g) => vanatorShoot(g, shooter.id, targetId), true); // the sheet shows the result
                   // A winning shot: close the sheet so the win screen isn't left under it (it gives the reason).
                   if (useGameStore.getState().game?.pendingWin) setSheet(null);
                   else setSheet({ kind: "shoot", result: { targetId, outcome } });
@@ -265,7 +248,6 @@ export default function DayPage() {
             onEnd={(executeId) => {
               run((g) => endDay(g, executeId));
               setSheet(null);
-              toast(`Night ${day + 1} started`);
               router.push("/game/night");
             }}
           />
@@ -281,7 +263,7 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
       <p className="text-xs leading-tight font-black tracking-wide text-muted uppercase">{label}</p>
-      <p className="font-display text-2xl leading-tight font-black">{children}</p>
+      <p className="text-2xl leading-tight font-black">{children}</p>
     </div>
   );
 }

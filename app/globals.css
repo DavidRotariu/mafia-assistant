@@ -75,8 +75,3 @@ body {
     transition-duration: 1ms !important;
   }
 }
-
-/* Playfair's default old-style figures make "0" read as "o": numbers use lining figures. */
-.font-display {
-  font-variant-numeric: lining-nums;
-}

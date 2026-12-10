@@ -57,7 +57,7 @@ export function VoteCounter({
 
   const total = (
     <div className="flex items-end justify-between gap-3">
-      <p className="font-display leading-none font-black">
+      <p className="leading-none font-black">
         <span className={`text-6xl ${enough ? "text-evil" : ""}`}>{n.voters.length}</span>
         <span className="text-2xl text-muted"> / {toBeat}</span>
       </p>

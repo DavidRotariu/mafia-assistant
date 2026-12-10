@@ -3,16 +3,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { ScrollText } from "lucide-react";
+import { Eye, EyeOff, Gavel, ListOrdered, Menu as MenuIcon, Moon, ScrollText, Sun } from "lucide-react";
 import { Circle } from "@/components/grimoire/Circle";
 import { GameAlerts } from "@/components/grimoire/GameAlerts";
+import { ActionBar, GameHeader, IconButton, PrimaryAction } from "@/components/grimoire/GameChrome";
 import { LogList } from "@/components/grimoire/LogList";
 import { PlayerList } from "@/components/grimoire/PlayerList";
 import { PlayerSheet } from "@/components/grimoire/PlayerSheet";
 import { SinceCard } from "@/components/grimoire/SinceCard";
 import { Button } from "@/components/ui/Button";
 import { ConfirmSheet, Sheet } from "@/components/ui/Sheet";
-import { toast } from "@/components/ui/Toast";
+import { runAction } from "@/components/ui/Toast";
 import { REMINDER_LABELS } from "@/lib/data/roles";
 import {
   aliveCount,
@@ -31,7 +32,7 @@ const LIST_ABOVE = 12;
 export default function GamePage() {
   const router = useRouter();
   const mounted = useMounted();
-  const { game, history, undo, blur, toggleBlur, act, apply, wakeLock, redTint, seenSummary, setPrefs } = useGameStore();
+  const { game, blur, toggleBlur, apply, wakeLock, redTint, seenSummary, setPrefs } = useGameStore();
   const [view, setView] = useState<"circle" | "list" | null>(null);
   const [tapped, setTapped] = useState<string | null>(null);
   const [sheet, setSheet] = useState<"menu" | "next" | "recap" | null>(null);
@@ -80,49 +81,39 @@ export default function GamePage() {
     </div>
   );
 
-  const headerBtn = `min-h-11 min-w-11 rounded-lg px-1.5 min-[360px]:px-2 text-sm font-bold text-good disabled:opacity-30`;
-
   return (
     <div className="mx-auto flex h-dvh max-w-md flex-col">
-      <header
-        className={`flex shrink-0 items-center gap-0.5 border-b px-1 pt-[env(safe-area-inset-top)] ${
-          "border-line bg-paper"
-        }`}
+      <GameHeader
+        back={{ href: "/", label: "Home" }}
+        title={
+          <>
+            {night ? <Moon aria-hidden className="size-5 shrink-0" /> : <Sun aria-hidden className="size-5 shrink-0" />}
+            {phaseLabel(phase)}
+          </>
+        }
       >
-        <Link href="/" aria-label="Home" className="grid size-11 place-items-center text-3xl leading-none opacity-70">
-          ‹
-        </Link>
-        <h1 className="min-w-0 flex-1 truncate font-display text-xl font-black min-[360px]:text-2xl">
-          {/* Under 360px the header buttons leave no room for the glyph; the night theme already shows the phase. */}
-          <span className="max-[359px]:hidden">{night ? "☾ " : "☀ "}</span>
-          {phaseLabel(phase)}
-        </h1>
         {summary && (
-          <button className={headerBtn} aria-label="Since last time" onClick={() => setSheet("recap")}>
-            <ScrollText aria-hidden className="mx-auto size-5" />
-          </button>
+          <IconButton label="Since last time" onClick={() => setSheet("recap")}>
+            <ScrollText aria-hidden className="size-5" />
+          </IconButton>
         )}
-        <button className={headerBtn} onClick={() => setSheet("menu")}>
-          Menu
-        </button>
-        <button className={headerBtn} onClick={toggleBlur} aria-pressed={blur} aria-label="Hide roles">
-          {blur ? "Show" : "Hide"}
-        </button>
-        <button className={headerBtn} onClick={() => setView(mode === "circle" ? "list" : "circle")}>
-          {mode === "circle" ? "List" : "Circle"}
-        </button>
-        <button
-          className={headerBtn}
-          disabled={!history.length}
-          aria-label="Undo"
-          onClick={() => {
-            const undone = undo();
-            if (undone) toast(`Undid: ${undone}`);
-          }}
-        >
-          ↶<span className="max-[359px]:hidden"> Undo</span>
-        </button>
-      </header>
+        {night && (
+          <IconButton label="Night script" onClick={() => router.push("/game/night")}>
+            <ListOrdered aria-hidden className="size-5" />
+          </IconButton>
+        )}
+        {phase.kind === "day" && (
+          <IconButton label="Day tools" onClick={() => router.push("/game/day")}>
+            <Gavel aria-hidden className="size-5" />
+          </IconButton>
+        )}
+        <IconButton label={blur ? "Show roles" : "Hide roles"} pressed={blur} onClick={toggleBlur}>
+          {blur ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}
+        </IconButton>
+        <IconButton label="Menu" onClick={() => setSheet("menu")}>
+          <MenuIcon aria-hidden className="size-5" />
+        </IconButton>
+      </GameHeader>
 
       <main className={`min-h-0 flex-1 ${mode === "circle" ? "p-3" : "overflow-y-auto px-4 py-3"}`}>
         {mode === "circle" ? (
@@ -135,31 +126,9 @@ export default function GamePage() {
         )}
       </main>
 
-      <footer className="shrink-0 border-t border-line bg-paper px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
-        {night ? (
-          <div className="flex gap-2">
-            <Button className="min-h-14 flex-[3] text-lg" onClick={() => router.push("/game/night")}>
-              ☾ Night script
-            </Button>
-            <Button variant="secondary" className="min-h-14 flex-[2]" onClick={() => setSheet("next")}>
-              Start {nextLabel.toLowerCase()}
-            </Button>
-          </div>
-        ) : phase.kind === "day" ? (
-          <div className="flex gap-2">
-            <Button className="min-h-14 flex-[3] text-lg" onClick={() => router.push("/game/day")}>
-              ☀ Day tools
-            </Button>
-            <Button variant="secondary" className="min-h-14 flex-[2]" onClick={() => setSheet("next")}>
-              Start {nextLabel.toLowerCase()}
-            </Button>
-          </div>
-        ) : (
-          <Button className="min-h-14 text-lg" onClick={() => setSheet("next")}>
-            Start {nextLabel.toLowerCase()}
-          </Button>
-        )}
-      </footer>
+      <ActionBar>
+        <PrimaryAction onClick={() => setSheet("next")}>Start {nextLabel.toLowerCase()}</PrimaryAction>
+      </ActionBar>
 
       <PlayerSheet playerId={tapped} onClose={() => setTapped(null)} />
 
@@ -169,8 +138,7 @@ export default function GamePage() {
         title={`Start ${nextLabel.toLowerCase()}?`}
         confirmLabel={`Start ${nextLabel.toLowerCase()}`}
         onConfirm={() => {
-          act(nextPhase).forEach((w) => toast(w, "warn"));
-          toast(`${nextLabel} started`);
+          runAction(nextPhase);
           if (next.kind === "night") router.push("/game/night");
         }}
       >
@@ -197,6 +165,12 @@ export default function GamePage() {
 
       <Sheet open={sheet === "menu"} onClose={() => setSheet(null)} title="Game">
         <section className="mb-5 space-y-2">
+          <Toggle
+            label="Circle view"
+            hint="Off: list (the default above 12 players)"
+            on={mode === "circle"}
+            onChange={(v) => setView(v ? "circle" : "list")}
+          />
           <Toggle label="Keep screen on" hint="During the game" on={wakeLock} onChange={(v) => setPrefs({ wakeLock: v })} />
           <Toggle label="Red tint at night" hint="For very dark rooms" on={redTint} onChange={(v) => setPrefs({ redTint: v })} />
           <div className="flex gap-2 pt-1">
@@ -240,7 +214,7 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="mb-1">
       <p className="text-xs font-black tracking-wider text-muted uppercase">{label}</p>
-      <p className="font-display text-3xl leading-none font-black">{children}</p>
+      <p className="text-3xl leading-none font-black">{children}</p>
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/Button";
 import { RoleCard } from "@/components/ui/RoleCard";
 import { RolePicker } from "@/components/ui/RolePicker";
 import { Sheet } from "@/components/ui/Sheet";
-import { toast } from "@/components/ui/Toast";
+import { runAction } from "@/components/ui/Toast";
 import { REMINDER_LABELS, ROLES_BY_ID } from "@/lib/data/roles";
 import {
   addReminder,
@@ -47,15 +47,16 @@ export function PlayerSheet({ playerId, onClose }: { playerId: string | null; on
 }
 
 function Body({ game, playerId, onClose }: { game: GameState; playerId: string; onClose: () => void }) {
-  const act = useGameStore((s) => s.act);
   const [mode, setMode] = useState<Mode>("main");
   const p = game.players.find((x) => x.id === playerId)!;
   const { role, thinks } = roleInfo(p);
   const night = game.phase.kind === "night";
 
+  // Actions that close the sheet get an Undo toast; the others stay quiet (the sheet shows the change, and a toast
+  // would sit over its buttons).
   const run = (fn: (g: GameState) => ActionResult, close = false) => {
-    act(fn).forEach((w) => toast(w, "warn"));
     if (close) onClose();
+    runAction(fn, !close);
   };
 
   if (mode === "role")

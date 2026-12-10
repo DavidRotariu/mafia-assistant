@@ -53,7 +53,7 @@ export function AnswerCard({ game, step }: { game: GameState; step: NightStep })
           <Stepper label="One less" onClick={() => setShown({ kind: "number", n: Math.max(0, shown.n - 1) })}>
             −
           </Stepper>
-          <span className={`${big} w-20 text-center text-7xl`}>{shown.n}</span>
+          <span className="w-20 text-center font-sans text-7xl leading-none font-black">{shown.n}</span>
           <Stepper label="One more" onClick={() => setShown({ kind: "number", n: shown.n + 1 })}>
             +
           </Stepper>
@@ -148,7 +148,7 @@ export function ShowOverlay({ info, game, onClose }: { info: ShowInfo; game: Gam
       aria-label="Close"
       className="animate-fade-in fixed inset-0 z-[150] flex flex-col items-center justify-center gap-6 bg-show-bg px-6 text-center text-show-ink"
     >
-      {info.kind === "number" && <span className="font-display text-[14rem] leading-none font-black">{info.n}</span>}
+      {info.kind === "number" && <span className="text-[14rem] leading-none font-black">{info.n}</span>}
       {info.kind === "yesno" && (
         <span className="font-display text-[9rem] leading-none font-black">{info.yes ? "DA" : "NU"}</span>
       )}

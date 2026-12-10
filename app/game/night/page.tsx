@@ -1,15 +1,17 @@
 "use client";
 
+import { ChevronLeft, Moon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { GameAlerts } from "@/components/grimoire/GameAlerts";
+import { ActionBar, GameHeader, PrimaryAction } from "@/components/grimoire/GameChrome";
 import { SeatPicker } from "@/components/night/SeatPicker";
 import { AnswerCard } from "@/components/night/Show";
 import { SinceCard } from "@/components/grimoire/SinceCard";
 import { RoleIcon } from "@/components/ui/RoleIcon";
 import { Button } from "@/components/ui/Button";
-import { actionToast, toast } from "@/components/ui/Toast";
+import { actionToast, runAction, toast } from "@/components/ui/Toast";
 import { ROLES_BY_ID } from "@/lib/data/roles";
 import { nextPhase, type ActionResult } from "@/lib/game/actions";
 import {
@@ -31,7 +33,7 @@ import { useGameStore, useMounted } from "@/store/game";
 export default function NightPage() {
   const router = useRouter();
   const mounted = useMounted();
-  const { game, history, undo, apply, act, blur, toggleBlur, dim, redTint, setPrefs } = useGameStore();
+  const { game, apply, act, blur, toggleBlur, dim, redTint, setPrefs } = useGameStore();
   // Profet: the first of the two picks, before both are chosen.
   const [half, setHalf] = useState<string | null>(null);
   const [redirect, setRedirect] = useState(false);
@@ -54,7 +56,7 @@ export default function NightPage() {
   const steps = buildNightSteps(game);
   const index = Math.min(game.phase.step, steps.length);
   const step: NightStep | undefined = steps[index];
-  const run = (fn: (g: GameState) => ActionResult) => act(fn).forEach((w) => toast(w, "warn"));
+  const run = (fn: (g: GameState) => ActionResult) => void runAction(fn);
   const go = (to: number) => {
     clearTimeout(timer.current);
     // Leaving the bluffs step saves the shown suggestion if the Narrator didn't change it.
@@ -81,30 +83,34 @@ export default function NightPage() {
 
   return (
     <div className="mx-auto flex h-dvh max-w-md flex-col bg-paper text-ink">
-      <header className="flex shrink-0 items-center gap-1 px-1 pt-[env(safe-area-inset-top)]">
-        <Link href="/game" className="min-h-11 rounded-lg px-3 py-2.5 text-sm font-bold">
-          ‹ Grimoire
-        </Link>
-        <h1 className="min-w-0 flex-1 truncate text-center font-display text-xl font-black">☾ Night {night}</h1>
-        <button
-          disabled={!history.length}
-          onClick={() => {
-            const u = undo();
-            if (u) toast(`Undid: ${u}`);
-          }}
-          className="min-h-11 px-3 text-sm font-bold disabled:opacity-30"
-        >
-          ↶ Undo
-        </button>
-      </header>
+      <GameHeader
+        back={{ href: "/game", label: "Grimoire" }}
+        title={
+          <>
+            <Moon aria-hidden className="size-5 shrink-0" />
+            Night {night}
+          </>
+        }
+      />
 
       <div className="shrink-0 px-4 pb-2">
-        <div className="mb-1 flex justify-between text-xs font-black tracking-wider text-muted uppercase">
-          <span>{step ? `Step ${index + 1} of ${steps.length}` : "Dawn"}</span>
-          {step && <span>Wake: {wake}</span>}
+        <div className="flex items-center gap-2">
+          <button
+            disabled={index === 0}
+            onClick={() => go(index - 1)}
+            className="-ml-2 flex min-h-11 items-center px-2 text-sm font-bold text-good disabled:opacity-30"
+          >
+            <ChevronLeft aria-hidden className="size-4" /> Back
+          </button>
+          <span className="flex-1 text-right text-xs font-black tracking-wider text-muted uppercase">
+            {step ? `Step ${index + 1} of ${steps.length}` : "Dawn"}
+          </span>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-line">
-          <div className="h-full bg-ink" style={{ width: `${(Math.min(index, steps.length) / Math.max(steps.length, 1)) * 100}%` }} />
+          <div
+            className="h-full bg-ink transition-[width] duration-200"
+            style={{ width: `${(Math.min(index, steps.length) / Math.max(steps.length, 1)) * 100}%` }}
+          />
         </div>
         {/* The phone's own brightness can't be set from a web page: Dim lays a black overlay over the screen. */}
         <div className="mt-2 flex items-center gap-3">
@@ -153,30 +159,20 @@ export default function NightPage() {
         )}
       </main>
 
-      <footer className="shrink-0 border-t border-line bg-paper px-4 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
-        {step && <p className="mb-2 text-center text-sm text-muted">Then put {wake} to sleep.</p>}
-        <div className="flex gap-2">
-          <Button variant="secondary" className="flex-1" disabled={index === 0} onClick={() => go(index - 1)}>
-            Back
-          </Button>
-          {step ? (
-            <Button className="flex-[2]" onClick={() => go(index + 1)}>
-              {index + 1 === steps.length ? "Dawn" : "Next"}
-            </Button>
-          ) : (
-            <Button
-              className="flex-[2]"
-              onClick={() => {
-                run(nextPhase);
-                toast(`Day ${night} started`);
-                router.push("/game");
-              }}
-            >
-              Start day {night}
-            </Button>
-          )}
-        </div>
-      </footer>
+      <ActionBar above={step && <p className="mb-2 text-center text-sm text-muted">Then put {wake} to sleep.</p>}>
+        {step ? (
+          <PrimaryAction onClick={() => go(index + 1)}>{index + 1 === steps.length ? "Dawn" : "Next step"}</PrimaryAction>
+        ) : (
+          <PrimaryAction
+            onClick={() => {
+              runAction(nextPhase);
+              router.push("/game");
+            }}
+          >
+            Start day {night}
+          </PrimaryAction>
+        )}
+      </ActionBar>
       <GameAlerts />
     </div>
   );

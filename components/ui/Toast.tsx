@@ -1,6 +1,8 @@
 "use client";
 
 import { create } from "zustand";
+import type { ActionResult } from "@/lib/game/actions";
+import type { GameState } from "@/lib/game/types";
 import { useGameStore } from "@/store/game";
 
 type Tone = "info" | "warn";
@@ -62,4 +64,19 @@ export function actionToast(text: string, mark: number) {
     const undone = useGameStore.getState().undoTo(mark);
     if (undone) toast(`Undid: ${undone}`);
   });
+}
+
+/**
+ * Run a game action: warnings as warning toasts, then the log line it wrote as an action toast with Undo
+ * (`quiet`: no action toast, e.g. when a sheet opens right away and the toast would sit over its buttons).
+ */
+export function runAction(fn: (g: GameState) => ActionResult, quiet = false): string[] {
+  const before = useGameStore.getState();
+  const mark = before.history.length;
+  const logLength = before.game?.log.length ?? 0;
+  const warnings = before.act(fn);
+  warnings.forEach((w) => toast(w, "warn"));
+  const log = useGameStore.getState().game?.log ?? [];
+  if (!quiet && log.length > logLength) actionToast(log.at(-1)!.text, mark);
+  return warnings;
 }

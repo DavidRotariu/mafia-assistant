@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { TeamBadge } from "@/components/ui/TeamBadge";
-import { toast } from "@/components/ui/Toast";
+import { runAction, toast } from "@/components/ui/Toast";
 import { ROLES_BY_ID } from "@/lib/data/roles";
 import { applyTakeover, confirmWin, dismissTakeover, keepPlaying } from "@/lib/game/win";
 import { useGameStore } from "@/store/game";
@@ -15,7 +15,7 @@ import { LogList } from "./LogList";
  */
 export function GameAlerts() {
   const router = useRouter();
-  const { game, apply, act, undo, newGame, setLastNames } = useGameStore();
+  const { game, apply, undo, newGame, setLastNames } = useGameStore();
   if (!game) return null;
   const name = (id: string) => game.players.find((p) => p.id === id)?.name ?? "?";
 
@@ -113,7 +113,7 @@ export function GameAlerts() {
           </p>
           <div className="flex gap-2">
             <button
-              onClick={() => act(applyTakeover).forEach((w) => toast(w, "warn"))}
+              onClick={() => runAction(applyTakeover)}
               className="min-h-12 flex-[2] rounded-lg bg-white font-bold text-evil"
             >
               Apply
