@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { RoleIcon } from "@/components/ui/RoleIcon";
 import type { Player } from "@/lib/game/types";
 import { DeadVoteDot, MarkerChips, roleInfo, teamBorder, teamText } from "./bits";
 import { circleLayout } from "./layout";
@@ -26,6 +27,8 @@ export function Circle({
   // Never under 12px. Small tokens (many players) only fit name + role, so markers become a "+n" badge.
   const fontSize = Math.max(12, Math.min(14, w / 7));
   const compact = h < 64;
+  // 15+ players: the icon replaces the role name (the name is in the player sheet).
+  const iconOnly = players.length >= 15;
 
   return (
     <div ref={ref} className="relative h-full w-full">
@@ -54,7 +57,8 @@ export function Circle({
                 <span className={`w-full truncate text-center font-bold ${p.alive ? "" : "text-muted line-through"}`}>
                   {p.name}
                 </span>
-                {!blur && role && (
+                {!blur && role && iconOnly && <RoleIcon roleId={role.id} className="size-5" />}
+                {!blur && role && !iconOnly && (
                   <span
                     // Small tokens: the role line uses the padding too, with tight letters, so similar names
                     // (Martor/Martir) still read in full.
@@ -62,6 +66,7 @@ export function Circle({
                       compact ? "-mx-1 w-[calc(100%+0.5rem)] tracking-tight" : "w-full"
                     }`}
                   >
+                    <RoleIcon roleId={role.id} className="mr-0.5 inline size-[1em] align-[-0.125em]" />
                     {role.name}
                   </span>
                 )}

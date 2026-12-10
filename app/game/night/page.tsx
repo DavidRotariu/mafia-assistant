@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { GameAlerts } from "@/components/grimoire/GameAlerts";
 import { SeatPicker } from "@/components/night/SeatPicker";
 import { AnswerCard } from "@/components/night/Show";
+import { RoleIcon } from "@/components/ui/RoleIcon";
 import { Button } from "@/components/ui/Button";
 import { actionToast, toast } from "@/components/ui/Toast";
 import { ROLES_BY_ID } from "@/lib/data/roles";
@@ -260,7 +261,10 @@ function StepBody({
   return (
     <div className="animate-rise space-y-4">
       <div>
-        <h2 className={`font-display text-3xl leading-tight font-black ${evil ? "text-evil" : "text-good"}`}>{step.title}</h2>
+        <h2 className={`flex items-center gap-2 font-display text-3xl leading-tight font-black ${evil ? "text-evil" : "text-good"}`}>
+          <RoleIcon roleId={step.roleId} className="size-8" />
+          {step.title}
+        </h2>
         <p className="text-lg font-bold">{step.playerIds.map(name).join(", ")}</p>
       </div>
 

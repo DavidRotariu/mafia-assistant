@@ -1,3 +1,4 @@
+import { Hand } from "lucide-react";
 import { useState } from "react";
 import { DeadVoteDot } from "@/components/grimoire/bits";
 import { Button } from "@/components/ui/Button";
@@ -117,7 +118,13 @@ export function VoteCounter({
                     up(p.id) ? "bg-good text-on-fill" : "border border-line text-muted"
                   }`}
                 >
-                  {up(p.id) ? "✋ Up" : "No"}
+                  {up(p.id) ? (
+                    <span className="flex items-center gap-1">
+                      <Hand aria-hidden className="size-4" strokeWidth={2.5} /> Up
+                    </span>
+                  ) : (
+                    "No"
+                  )}
                 </span>
               </button>
             </li>
@@ -192,9 +199,9 @@ export function VoteCounter({
             </button>
             <button
               onClick={() => answer(true)}
-              className="rounded-2xl bg-good font-display text-4xl font-black text-on-fill active:scale-[0.98]"
+              className="flex items-center justify-center gap-2 rounded-2xl bg-good font-display text-4xl font-black text-on-fill active:scale-[0.98]"
             >
-              ✋ Up
+              <Hand aria-hidden className="size-9" strokeWidth={2.5} /> Up
             </button>
           </div>
           <div className="flex justify-between">

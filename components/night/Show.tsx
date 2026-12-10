@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { create } from "zustand";
 import { Button } from "@/components/ui/Button";
+import { RoleIcon } from "@/components/ui/RoleIcon";
 import { RolePicker } from "@/components/ui/RolePicker";
 import { Sheet } from "@/components/ui/Sheet";
 import { ROLES_BY_ID, TYPE_SINGULAR } from "@/lib/data/roles";
@@ -78,6 +79,7 @@ export function AnswerCard({ game, step }: { game: GameState; step: NightStep })
 
       {(shown.kind === "role" || shown.kind === "you-are") && (
         <div className="flex items-center gap-2 py-1">
+          <RoleIcon roleId={shown.roleId} className="size-10" />
           <div className="min-w-0 flex-1">
             <p className={`${big} truncate text-4xl ${ROLES_BY_ID[shown.roleId]?.team === "evil" ? "text-evil" : "text-good"}`}>
               {roleName(shown.roleId)}
@@ -177,6 +179,7 @@ function RoleFace({ roleId, className, small }: { roleId: string; className: str
   const role = ROLES_BY_ID[roleId];
   return (
     <span className={`flex flex-col items-center ${className}`}>
+      <RoleIcon roleId={roleId} color={className} className={small ? "mb-1 size-12" : "mb-3 size-24"} />
       <span className={`font-display leading-none font-black ${small ? "text-5xl" : "text-7xl"}`}>{role?.name ?? "?"}</span>
       {role && <span className="mt-2 text-lg font-bold text-show-muted">{TYPE_SINGULAR[role.type]}</span>}
     </span>

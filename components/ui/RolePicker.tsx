@@ -1,5 +1,6 @@
 import { ROLES, ROLE_TYPES, TYPE_LABELS } from "@/lib/data/roles";
 import type { Player } from "@/lib/game/types";
+import { RoleIcon } from "./RoleIcon";
 
 /** All roles grouped by type. Roles held by other players are marked, but can still be picked. */
 export function RolePicker({
@@ -29,7 +30,8 @@ export function RolePicker({
                     onClick={() => onPick(r.id)}
                     className={`flex min-h-12 w-full items-center justify-between gap-2 px-3 text-left ${current ? "bg-good-tint" : ""}`}
                   >
-                    <span className={`font-display text-lg font-bold ${r.team === "good" ? "text-good" : "text-evil"}`}>
+                    <span className={`flex items-center gap-2 font-display text-lg font-bold ${r.team === "good" ? "text-good" : "text-evil"}`}>
+                      <RoleIcon roleId={r.id} />
                       {r.name}
                     </span>
                     {current ? (

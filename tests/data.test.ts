@@ -36,3 +36,11 @@ describe("getCounts", () => {
     expect(() => getCounts(21)).toThrow();
   });
 });
+
+describe("role icons", () => {
+  it("every role has its own icon", async () => {
+    const { ROLES, ROLE_ICONS } = await import("@/lib/data/roles");
+    expect(ROLES.every((r) => ROLE_ICONS[r.id])).toBe(true);
+    expect(new Set(ROLES.map((r) => ROLE_ICONS[r.id])).size).toBe(ROLES.length);
+  });
+});

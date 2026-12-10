@@ -1,3 +1,28 @@
+import {
+  Baby,
+  BookOpen,
+  ChefHat,
+  Cross,
+  Crosshair,
+  Crown,
+  Eye,
+  FlaskConical,
+  Flame,
+  Ghost,
+  HandHeart,
+  House,
+  Landmark,
+  Link,
+  MoonStar,
+  Search,
+  Shield,
+  Shovel,
+  Skull,
+  Sparkles,
+  VenetianMask,
+  Wine,
+  type LucideIcon,
+} from "lucide-react";
 import type { ReminderId, Role, RoleType } from "@/lib/game/types";
 
 /** Marker names. The first five are from the character sheet (Romanian); the rest are app-only (English). */
@@ -279,3 +304,29 @@ export const ROLES: Role[] = [
 ];
 
 export const ROLES_BY_ID: Record<string, Role> = Object.fromEntries(ROLES.map((r) => [r.id, r]));
+
+/** Role icons (lucide-react), shown team-coloured on tokens, cards, night steps and Show mode. Change freely. */
+export const ROLE_ICONS: Record<string, LucideIcon> = {
+  ingrijitor: HandHeart,
+  bibliotecar: BookOpen,
+  detectiv: Search,
+  chef: ChefHat,
+  vecin: House,
+  profet: Sparkles,
+  gropar: Shovel,
+  doctor: Cross,
+  martor: Ghost,
+  copil: Baby,
+  vanator: Crosshair,
+  soldat: Shield,
+  primar: Landmark,
+  sclav: Link,
+  ametit: Wine,
+  mistic: MoonStar,
+  martir: Flame,
+  otravitor: FlaskConical,
+  spion: Eye,
+  "omul-din-umbra": VenetianMask,
+  nobil: Crown,
+  "bau-bau": Skull,
+};

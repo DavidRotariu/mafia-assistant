@@ -1,4 +1,5 @@
 import type { Player } from "@/lib/game/types";
+import { RoleIcon } from "@/components/ui/RoleIcon";
 import { DeadVoteDot, MarkerChips, roleInfo, teamText } from "./bits";
 
 export function PlayerList({ players, blur, onTap }: { players: Player[]; blur: boolean; onTap: (id: string) => void }) {
@@ -22,7 +23,8 @@ export function PlayerList({ players, blur, onTap }: { players: Player[]; blur: 
                   {p.name}
                 </span>
                 {!blur && role && (
-                  <span className={`block truncate font-display font-bold ${teamText(p)}`}>
+                  <span className={`flex items-center gap-1.5 truncate font-display font-bold ${teamText(p)}`}>
+                    <RoleIcon roleId={role.id} className="size-4" />
                     {role.name}
                     {thinks && <span className="font-sans text-sm font-normal text-muted"> · thinks: {thinks}</span>}
                   </span>
