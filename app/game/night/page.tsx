@@ -1,11 +1,11 @@
 "use client";
 
-import { ChevronLeft, Moon } from "lucide-react";
+import { ChevronLeft, Moon, SunDim } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { GameAlerts } from "@/components/grimoire/GameAlerts";
-import { ActionBar, GameHeader, PrimaryAction } from "@/components/grimoire/GameChrome";
+import { ActionBar, GameHeader, IconButton, PrimaryAction } from "@/components/grimoire/GameChrome";
 import { SeatPicker } from "@/components/night/SeatPicker";
 import { AnswerCard } from "@/components/night/Show";
 import { SinceCard } from "@/components/grimoire/SinceCard";
@@ -34,6 +34,8 @@ export default function NightPage() {
   const router = useRouter();
   const mounted = useMounted();
   const { game, apply, act, blur, toggleBlur, dim, redTint, setPrefs } = useGameStore();
+  // Dim / Red live behind a header button: set once per night, not worth a row on every step.
+  const [light, setLight] = useState(false);
   // Profet: the first of the two picks, before both are chosen.
   const [half, setHalf] = useState<string | null>(null);
   const [redirect, setRedirect] = useState(false);
@@ -91,7 +93,11 @@ export default function NightPage() {
             Night {night}
           </>
         }
-      />
+      >
+        <IconButton label="Screen light" pressed={light} onClick={() => setLight(!light)}>
+          <SunDim aria-hidden className="size-6" />
+        </IconButton>
+      </GameHeader>
 
       <div className="shrink-0 px-4 pb-2">
         <div className="flex items-center gap-2">
@@ -113,28 +119,30 @@ export default function NightPage() {
           />
         </div>
         {/* The phone's own brightness can't be set from a web page: Dim lays a black overlay over the screen. */}
-        <div className="mt-2 flex items-center gap-3">
-          <label htmlFor="dim" className="text-xs font-black tracking-wider text-muted uppercase">
-            Dim
-          </label>
-          <input
-            id="dim"
-            type="range"
-            min={0}
-            max={70}
-            step={5}
-            value={Math.round(dim * 100)}
-            onChange={(e) => setPrefs({ dim: Number(e.target.value) / 100 })}
-            className="h-11 min-w-0 flex-1 accent-muted"
-          />
-          <button
-            onClick={() => setPrefs({ redTint: !redTint })}
-            aria-pressed={redTint}
-            className={`min-h-11 rounded-lg px-3 text-sm font-bold ${redTint ? "bg-evil text-on-fill" : "border border-line"}`}
-          >
-            Red
-          </button>
-        </div>
+        {light && (
+          <div className="mt-2 flex animate-fade-in items-center gap-3 rounded-lg border border-line bg-card px-3">
+            <label htmlFor="dim" className="text-xs font-black tracking-wider text-muted uppercase">
+              Dim
+            </label>
+            <input
+              id="dim"
+              type="range"
+              min={0}
+              max={70}
+              step={5}
+              value={Math.round(dim * 100)}
+              onChange={(e) => setPrefs({ dim: Number(e.target.value) / 100 })}
+              className="h-11 min-w-0 flex-1 accent-muted"
+            />
+            <button
+              onClick={() => setPrefs({ redTint: !redTint })}
+              aria-pressed={redTint}
+              className={`min-h-11 rounded-lg px-3 text-sm font-bold ${redTint ? "bg-evil text-on-fill" : "border border-line"}`}
+            >
+              Red
+            </button>
+          </div>
+        )}
       </div>
 
       <main className="min-h-0 flex-1 overflow-y-auto rounded-t-2xl border-t border-line bg-card px-4 pt-4 pb-6">
