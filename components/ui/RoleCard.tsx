@@ -29,7 +29,7 @@ export function RoleCard({ role, size = "normal" }: { role: Role; size?: "compac
       <p
         className={`mt-3 rounded-md px-3 py-2 leading-snug ${lg ? "text-base" : "text-sm"} ${good ? "bg-good-tint" : "bg-evil-tint"}`}
       >
-        <span className={`mr-1.5 text-[11px] font-black tracking-wider ${accent}`}>EX.</span>
+        <span className={`mr-1.5 text-xs font-black tracking-wider ${accent}`}>EX.</span>
         {role.example}
       </p>
     </article>

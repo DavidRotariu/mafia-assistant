@@ -28,7 +28,7 @@ const LIST_ABOVE = 12;
 export default function GamePage() {
   const router = useRouter();
   const mounted = useMounted();
-  const { game, history, undo, blur, toggleBlur, act, apply } = useGameStore();
+  const { game, history, undo, blur, toggleBlur, act, apply, wakeLock, redTint, setPrefs } = useGameStore();
   const [view, setView] = useState<"circle" | "list" | null>(null);
   const [tapped, setTapped] = useState<string | null>(null);
   const [sheet, setSheet] = useState<"menu" | "next" | null>(null);
@@ -68,13 +68,13 @@ export default function GamePage() {
     </div>
   );
 
-  const headerBtn = `min-h-11 min-w-11 rounded-lg px-2 text-sm font-bold ${night ? "text-card" : "text-good"} disabled:opacity-30`;
+  const headerBtn = `min-h-11 min-w-11 rounded-lg px-2 text-sm font-bold text-good disabled:opacity-30`;
 
   return (
     <div className="mx-auto flex h-dvh max-w-md flex-col">
       <header
         className={`flex shrink-0 items-center gap-0.5 border-b px-1 pt-[env(safe-area-inset-top)] ${
-          night ? "border-dark bg-dark text-card" : "border-line bg-paper"
+          "border-line bg-paper"
         }`}
       >
         <Link href="/" aria-label="Home" className="grid size-11 place-items-center text-3xl leading-none opacity-70">
@@ -171,8 +171,20 @@ export default function GamePage() {
       </ConfirmSheet>
 
       <Sheet open={sheet === "menu"} onClose={() => setSheet(null)} title="Game">
+        <section className="mb-5 space-y-2">
+          <Toggle label="Keep screen on" hint="During the game" on={wakeLock} onChange={(v) => setPrefs({ wakeLock: v })} />
+          <Toggle label="Red tint at night" hint="For very dark rooms" on={redTint} onChange={(v) => setPrefs({ redTint: v })} />
+          <div className="flex gap-2 pt-1">
+            <Link href="/roles" className="grid min-h-11 flex-1 place-items-center rounded-lg border border-line bg-card font-bold">
+              Roles
+            </Link>
+            <Link href="/about" className="grid min-h-11 flex-1 place-items-center rounded-lg border border-line bg-card font-bold">
+              Rules &amp; about
+            </Link>
+          </div>
+        </section>
         <section className="mb-5">
-          <h3 className="mb-2 text-[11px] font-black tracking-wider text-muted uppercase">Declare winner</h3>
+          <h3 className="mb-2 text-xs font-black tracking-wider text-muted uppercase">Declare winner</h3>
           <p className="mb-2 text-sm text-muted">For a win the app can&rsquo;t detect. You&rsquo;ll confirm it on the next screen.</p>
           <div className="flex gap-2">
             {(["good", "evil"] as const).map((t) => (
@@ -190,7 +202,7 @@ export default function GamePage() {
             ))}
           </div>
         </section>
-        <h3 className="mb-2 text-[11px] font-black tracking-wider text-muted uppercase">Game log</h3>
+        <h3 className="mb-2 text-xs font-black tracking-wider text-muted uppercase">Game log</h3>
         <LogList log={game.log} />
       </Sheet>
 
@@ -202,8 +214,27 @@ export default function GamePage() {
 function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="mb-1">
-      <p className="text-[11px] font-black tracking-wider text-muted uppercase">{label}</p>
+      <p className="text-xs font-black tracking-wider text-muted uppercase">{label}</p>
       <p className="font-display text-3xl leading-none font-black">{children}</p>
     </div>
+  );
+}
+
+function Toggle({ label, hint, on, onChange }: { label: string; hint: string; on: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button
+      role="switch"
+      aria-checked={on}
+      onClick={() => onChange(!on)}
+      className="flex min-h-12 w-full items-center gap-3 rounded-lg border border-line bg-card px-3 text-left"
+    >
+      <span className="flex-1">
+        <span className="block font-bold">{label}</span>
+        <span className="block text-xs text-muted">{hint}</span>
+      </span>
+      <span className={`flex h-7 w-12 items-center rounded-full p-1 ${on ? "justify-end bg-good" : "bg-line"}`}>
+        <span className="size-5 rounded-full bg-card" />
+      </span>
+    </button>
   );
 }

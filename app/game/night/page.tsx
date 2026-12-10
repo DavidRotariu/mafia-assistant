@@ -28,7 +28,7 @@ import { useGameStore, useMounted } from "@/store/game";
 export default function NightPage() {
   const router = useRouter();
   const mounted = useMounted();
-  const { game, history, undo, apply, act, blur, toggleBlur } = useGameStore();
+  const { game, history, undo, apply, act, blur, toggleBlur, dim, redTint, setPrefs } = useGameStore();
   // Profet: the first of the two picks, before both are chosen.
   const [half, setHalf] = useState<string | null>(null);
   const [redirect, setRedirect] = useState(false);
@@ -61,7 +61,7 @@ export default function NightPage() {
   const wake = step ? step.playerIds.map(name).join(", ") : "";
 
   return (
-    <div className="mx-auto flex h-dvh max-w-md flex-col bg-dark text-card">
+    <div className="mx-auto flex h-dvh max-w-md flex-col bg-paper text-ink">
       <header className="flex shrink-0 items-center gap-1 px-1 pt-[env(safe-area-inset-top)]">
         <Link href="/game" className="min-h-11 rounded-lg px-3 py-2.5 text-sm font-bold">
           ‹ Grimoire
@@ -80,16 +80,39 @@ export default function NightPage() {
       </header>
 
       <div className="shrink-0 px-4 pb-2">
-        <div className="mb-1 flex justify-between text-[11px] font-black tracking-wider text-card/60 uppercase">
+        <div className="mb-1 flex justify-between text-xs font-black tracking-wider text-muted uppercase">
           <span>{step ? `Step ${index + 1} of ${steps.length}` : "Dawn"}</span>
           {step && <span>Wake: {wake}</span>}
         </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-card/15">
-          <div className="h-full bg-card/80" style={{ width: `${(Math.min(index, steps.length) / Math.max(steps.length, 1)) * 100}%` }} />
+        <div className="h-1.5 overflow-hidden rounded-full bg-line">
+          <div className="h-full bg-ink" style={{ width: `${(Math.min(index, steps.length) / Math.max(steps.length, 1)) * 100}%` }} />
+        </div>
+        {/* The phone's own brightness can't be set from a web page: Dim lays a black overlay over the screen. */}
+        <div className="mt-2 flex items-center gap-3">
+          <label htmlFor="dim" className="text-xs font-black tracking-wider text-muted uppercase">
+            Dim
+          </label>
+          <input
+            id="dim"
+            type="range"
+            min={0}
+            max={70}
+            step={5}
+            value={Math.round(dim * 100)}
+            onChange={(e) => setPrefs({ dim: Number(e.target.value) / 100 })}
+            className="h-11 min-w-0 flex-1 accent-muted"
+          />
+          <button
+            onClick={() => setPrefs({ redTint: !redTint })}
+            aria-pressed={redTint}
+            className={`min-h-11 rounded-lg px-3 text-sm font-bold ${redTint ? "bg-evil text-on-fill" : "border border-line"}`}
+          >
+            Red
+          </button>
         </div>
       </div>
 
-      <main className="min-h-0 flex-1 overflow-y-auto rounded-t-2xl bg-paper px-4 pt-4 pb-6 text-ink">
+      <main className="min-h-0 flex-1 overflow-y-auto rounded-t-2xl border-t border-line bg-card px-4 pt-4 pb-6">
         {step ? (
           <StepBody
             key={step.id}
@@ -110,7 +133,7 @@ export default function NightPage() {
         )}
       </main>
 
-      <footer className="shrink-0 bg-paper px-4 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
+      <footer className="shrink-0 border-t border-line bg-paper px-4 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
         {step && <p className="mb-2 text-center text-sm text-muted">Then put {wake} to sleep.</p>}
         <div className="flex gap-2">
           <Button variant="secondary" className="flex-1" disabled={index === 0} onClick={() => go(index - 1)}>
@@ -198,7 +221,7 @@ function StepBody({
       </div>
 
       {step.falseInfoAllowed && (
-        <p className="rounded-lg bg-evil px-3 py-2 font-bold text-white">
+        <p className="rounded-lg bg-evil px-3 py-2 font-bold text-on-fill">
           Otrăvit / Amețit: you may give false info.
         </p>
       )}
@@ -207,11 +230,11 @@ function StepBody({
 
       {step.suggestion && (
         <section className="rounded-lg border border-l-5 border-line border-l-good bg-card p-3">
-          <p className="text-[11px] font-black tracking-wider text-muted uppercase">By the rules</p>
+          <p className="text-xs font-black tracking-wider text-muted uppercase">By the rules</p>
           <p className="text-lg font-bold">{step.suggestion.answer}</p>
           {step.suggestion.alternatives.length > 0 && (
             <>
-              <p className="mt-2 text-[11px] font-black tracking-wider text-muted uppercase">Also allowed</p>
+              <p className="mt-2 text-xs font-black tracking-wider text-muted uppercase">Also allowed</p>
               <ul className="list-disc pl-5 text-sm">
                 {step.suggestion.alternatives.map((a) => (
                   <li key={a}>{a}</li>
@@ -279,7 +302,7 @@ function StepBody({
 
       {(step.input === "pick1" || step.input === "pick2" || redirect) && (
         <section>
-          <p className="mb-2 text-[11px] font-black tracking-wider text-muted uppercase">
+          <p className="mb-2 text-xs font-black tracking-wider text-muted uppercase">
             {redirect
               ? "Who dies instead?"
               : step.input === "pick2"
@@ -323,7 +346,7 @@ function Bluffs({
             onClick={() => toggle(id)}
             aria-pressed={current.includes(id)}
             className={`min-h-11 rounded-full border px-3 font-display font-bold ${
-              current.includes(id) ? "border-good bg-good text-white" : "border-line bg-card text-good"
+              current.includes(id) ? "border-good bg-good text-on-fill" : "border-line bg-card text-good"
             }`}
           >
             {ROLES_BY_ID[id].name}
@@ -368,7 +391,7 @@ function Successor({ game, run }: { game: GameState; run: (fn: (g: GameState) =>
 
 function Pill({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="min-h-11 rounded-full bg-evil px-4 font-bold text-white">
+    <button onClick={onClick} className="min-h-11 rounded-full bg-evil px-4 font-bold text-on-fill">
       {children}
     </button>
   );

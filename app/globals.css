@@ -10,11 +10,36 @@
   --color-evil: #8b1e24;
   --color-evil-tint: #f6e8e6;
   --color-ink: #2b2722;
-  --color-muted: #7a7063;
+  /* Sheet value #7a7063 darkened slightly: it was 4.2:1 on paper, under the 4.5:1 minimum for small text. */
+  --color-muted: #706659;
   --color-dark: #2b2622;
+  /* Text on a filled good/evil background (buttons, badges, banners). */
+  --color-on-fill: #ffffff;
+  /* Night red-tint overlay (multiplied over the screen). */
+  --color-night-red: #ff2a1a;
 
   --font-display: var(--font-playfair), Georgia, serif;
   --font-sans: var(--font-lato), system-ui, sans-serif;
+}
+
+/*
+ * Night: warm dark tokens. GameEnvironment puts .theme-night on <html> during night phases, so every component and
+ * sheet switches with no per-component changes. "dark" flips to light so primary buttons (bg-dark text-card) stay
+ * high-contrast. All pairs are ≥ 4.5:1 (tests/contrast.test.ts).
+ */
+.theme-night {
+  --color-paper: #15110e;
+  --color-card: #211a15;
+  --color-line: #3b3029;
+  --color-good: #9db8e8;
+  --color-good-tint: #1d2838;
+  --color-evil: #ee8e93;
+  --color-evil-tint: #3a1d1f;
+  --color-ink: #efe5d6;
+  --color-muted: #b3a38d;
+  --color-dark: #efe5d6;
+  --color-on-fill: #15110e;
+  color-scheme: dark;
 }
 
 body {

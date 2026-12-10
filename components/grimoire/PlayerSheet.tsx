@@ -77,7 +77,7 @@ function Body({ game, playerId, onClose }: { game: GameState; playerId: string; 
     const { suggested, others } = markerOptions(game);
     const list = (title: string, items: typeof suggested) => (
       <section className="mb-4">
-        <h3 className="mb-1 text-[11px] font-black tracking-wider text-muted uppercase">{title}</h3>
+        <h3 className="mb-1 text-xs font-black tracking-wider text-muted uppercase">{title}</h3>
         <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-card">
           {items.map((m) => (
             <li key={m.id}>
@@ -148,7 +148,7 @@ function Body({ game, playerId, onClose }: { game: GameState; playerId: string; 
       )}
 
       <section>
-        <h3 className="mb-2 text-[11px] font-black tracking-wider text-muted uppercase">Markers</h3>
+        <h3 className="mb-2 text-xs font-black tracking-wider text-muted uppercase">Markers</h3>
         <div className="flex flex-wrap gap-2">
           {p.reminders.map((r, i) => (
             <button

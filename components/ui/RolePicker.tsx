@@ -15,7 +15,7 @@ export function RolePicker({
     <div className="space-y-4">
       {ROLE_TYPES.map((t) => (
         <section key={t}>
-          <h3 className="mb-1 text-[11px] font-black tracking-wider text-muted uppercase">{TYPE_LABELS[t]}</h3>
+          <h3 className="mb-1 text-xs font-black tracking-wider text-muted uppercase">{TYPE_LABELS[t]}</h3>
           <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-card">
             {ROLES.filter((r) => r.type === t).map((r) => {
               const holders = players.filter((p) => p.roleId === r.id && p.id !== forPlayer?.id);

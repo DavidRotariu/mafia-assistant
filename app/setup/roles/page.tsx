@@ -84,7 +84,7 @@ export default function RolesPage() {
             const bad = anyDealt && want !== undefined && want !== have;
             return (
               <div key={t} className={`rounded-md py-1.5 ${bad ? "bg-evil-tint text-evil" : ""}`}>
-                <p className="text-[11px] font-black tracking-wide uppercase">{TYPE_LABELS[t]}</p>
+                <p className="text-xs font-black tracking-wide uppercase">{TYPE_LABELS[t]}</p>
                 <p className="text-lg font-black">
                   {anyDealt ? have : "–"}
                   <span className="text-sm font-normal text-muted"> / {want ?? "?"}</span>
@@ -93,7 +93,7 @@ export default function RolesPage() {
             );
           })}
         </div>
-        <p className="mt-1 text-center text-[11px] text-muted">dealt / table</p>
+        <p className="mt-1 text-center text-xs text-muted">dealt / table</p>
       </section>
 
       {anyDealt && (
@@ -153,7 +153,7 @@ export default function RolesPage() {
 
 function Chip({ children }: { children: ReactNode }) {
   return (
-    <span className="ml-2 rounded-full bg-dark px-2 py-0.5 text-[11px] font-bold whitespace-nowrap text-card">
+    <span className="ml-2 rounded-full bg-dark px-2 py-0.5 text-xs font-bold whitespace-nowrap text-card">
       {children}
     </span>
   );

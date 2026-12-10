@@ -34,7 +34,7 @@ type SheetState =
 
 const STATUS: Record<NominationStatus, { label: string; cls: string }> = {
   open: { label: "Voting…", cls: "bg-good-tint text-good" },
-  "on-the-block": { label: "On the block", cls: "bg-evil text-white" },
+  "on-the-block": { label: "On the block", cls: "bg-evil text-on-fill" },
   tied: { label: "Tied", cls: "bg-dark text-card" },
   "not-enough": { label: "Not enough", cls: "bg-line text-muted" },
   outvoted: { label: "Outvoted", cls: "bg-line text-muted" },
@@ -115,7 +115,7 @@ export default function DayPage() {
         )}
 
         {game.dayOver && (
-          <p className="mb-3 rounded-lg bg-evil px-3 py-2 font-bold text-white">
+          <p className="mb-3 rounded-lg bg-evil px-3 py-2 font-bold text-on-fill">
             The Copil&rsquo;s power ended the day. No more nominations; end the day.
           </p>
         )}
@@ -277,7 +277,7 @@ export default function DayPage() {
 function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <p className="text-[10px] leading-tight font-black tracking-wide text-muted uppercase">{label}</p>
+      <p className="text-xs leading-tight font-black tracking-wide text-muted uppercase">{label}</p>
       <p className="font-display text-2xl leading-tight font-black">{children}</p>
     </div>
   );
@@ -303,7 +303,7 @@ function NominationCard({
   onOpen: () => void;
   onSpion: () => void;
 }) {
-  const s = n.copil === "executed" ? { label: "Copil", cls: "bg-evil text-white" } : STATUS[status];
+  const s = n.copil === "executed" ? { label: "Copil", cls: "bg-evil text-on-fill" } : STATUS[status];
   return (
     <li className="rounded-lg border border-line bg-card">
       <button onClick={onOpen} className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left">
@@ -404,7 +404,7 @@ function EndDay({
         </p>
       )}
       {primar && (
-        <p className="rounded-lg bg-good px-3 py-2 font-bold text-white">
+        <p className="rounded-lg bg-good px-3 py-2 font-bold text-on-fill">
           {onBlock ? "If no one is executed: " : ""}Primar: Buni win by the rules.
         </p>
       )}

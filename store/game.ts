@@ -2,11 +2,36 @@
 
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { persist, type PersistStorage } from "zustand/middleware";
 import type { ActionResult } from "@/lib/game/actions";
+import { migrateSaved, SAVE_VERSION } from "@/lib/game/migrate";
 import { createPlayers } from "@/lib/game/setup";
 import type { GameState } from "@/lib/game/types";
 import { reviewAfter } from "@/lib/game/win";
+
+const KEY = "mafia-narator";
+/** Where a save that couldn't be read or migrated is kept, untouched, for "Copy raw data". */
+export const BACKUP_KEY = "mafia-narator-backup";
+
+function backup(raw: string | null) {
+  if (raw !== null) localStorage.setItem(BACKUP_KEY, raw);
+}
+
+/** JSON storage that backs up unreadable data instead of letting the next save overwrite it. */
+const safeStorage: PersistStorage<Store> = {
+  getItem: (name) => {
+    const raw = localStorage.getItem(name);
+    if (raw === null) return null;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      backup(raw);
+      return { state: { loadError: true } as Store, version: SAVE_VERSION };
+    }
+  },
+  setItem: (name, value) => localStorage.setItem(name, JSON.stringify(value)),
+  removeItem: (name) => localStorage.removeItem(name),
+};
 
 // ponytail: full-snapshot undo, capped; switch to patches only if localStorage size bites.
 const MAX_HISTORY = 200;
@@ -27,6 +52,14 @@ interface Store {
   lastNames: string[];
   /** Grimoire privacy blur (hide roles and markers). UI state: saved, but not undoable. */
   blur: boolean;
+  /** Keep the screen on during a game (Menu toggle). */
+  wakeLock: boolean;
+  /** Night "Dim" slider: black overlay opacity, 0–0.7. */
+  dim: number;
+  /** Night red-tint mode. */
+  redTint: boolean;
+  /** The saved game couldn't be loaded; its raw data is in BACKUP_KEY. */
+  loadError: boolean;
   /** Start a new game, optionally with these players already seated (in seat order). */
   newGame: (names?: string[]) => void;
   resetGame: () => void;
@@ -34,6 +67,7 @@ interface Store {
   undo: () => string | null;
   setLastNames: (names: string[]) => void;
   toggleBlur: () => void;
+  setPrefs: (p: Partial<Pick<Store, "wakeLock" | "dim" | "redTint" | "loadError">>) => void;
   /**
    * Apply a pure GameState transition (from lib/game) and push the previous state onto the undo stack.
    * Every change is then reviewed for an Omul din umbră takeover or a win (lib/game/win.ts), in the same undo step.
@@ -50,6 +84,10 @@ export const useGameStore = create<Store>()(
       history: [],
       lastNames: [],
       blur: false,
+      wakeLock: true,
+      dim: 0,
+      redTint: false,
+      loadError: false,
       newGame: (names) => set({ game: emptyGame(names), history: [] }),
       resetGame: () => set({ game: null, history: [] }),
       undo: () => {
@@ -61,6 +99,7 @@ export const useGameStore = create<Store>()(
       },
       setLastNames: (lastNames) => set({ lastNames }),
       toggleBlur: () => set((s) => ({ blur: !s.blur })),
+      setPrefs: (p) => set(p),
       apply: (fn) =>
         set((s) =>
           s.game ? { game: reviewAfter(s.game, fn(s.game)), history: [...s.history, s.game].slice(-MAX_HISTORY) } : s,
@@ -75,7 +114,21 @@ export const useGameStore = create<Store>()(
         return warnings;
       },
     }),
-    { name: "mafia-narator", version: 1 },
+    {
+      name: KEY,
+      version: SAVE_VERSION,
+      storage: safeStorage,
+      // A save from an older build is migrated; if that fails it's backed up, never silently dropped.
+      migrate: (persisted, version) => {
+        try {
+          return migrateSaved(persisted, version) as unknown as Store;
+        } catch (e) {
+          console.error("Couldn't migrate the saved game", e);
+          backup(localStorage.getItem(KEY));
+          return { loadError: true } as Store;
+        }
+      },
+    },
   ),
 );
 

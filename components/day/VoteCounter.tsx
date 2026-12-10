@@ -72,7 +72,7 @@ export function VoteCounter({
                 </span>
                 <DeadVoteDot player={p} />
                 <span
-                  className={`grid size-11 place-items-center rounded-full text-2xl ${up ? "bg-good text-white" : "bg-line/60 grayscale"}`}
+                  className={`grid size-11 place-items-center rounded-full text-2xl ${up ? "bg-good text-on-fill" : "bg-line/60 grayscale"}`}
                   aria-hidden
                 >
                   ✋

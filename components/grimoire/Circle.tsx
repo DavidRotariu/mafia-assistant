@@ -23,7 +23,9 @@ export function Circle({
   }, []);
 
   const { w, h, points } = circleLayout(players.length, size.w, size.h);
-  const fontSize = Math.max(9, Math.min(14, w / 7));
+  // Never under 12px. Small tokens (many players) only fit name + role, so markers become a "+n" badge.
+  const fontSize = Math.max(12, Math.min(14, w / 7));
+  const compact = h < 64;
 
   return (
     <div ref={ref} className="relative h-full w-full">
@@ -41,7 +43,7 @@ export function Circle({
                   blur || !role ? "border-line" : teamBorder(p)
                 } ${p.alive ? "" : "bg-line/60"}`}
               >
-                <span className="absolute -top-[0.75em] -left-[0.75em] grid size-[1.6em] place-items-center rounded-full bg-paper text-[0.75em] font-black text-muted ring-1 ring-line">
+                <span className="absolute -top-2 -left-2 grid size-5 place-items-center rounded-full bg-paper text-xs font-black text-muted ring-1 ring-line">
                   {p.seat + 1}
                 </span>
                 {!p.alive && (
@@ -59,8 +61,18 @@ export function Circle({
                     {role.name}
                   </span>
                 )}
-                {!blur && thinks && <span className="w-full truncate text-center text-[0.8em] text-muted">crede: {thinks}</span>}
-                {!blur && p.reminders.length > 0 && (
+                {!blur && thinks && !compact && (
+                  <span className="w-full truncate text-center text-xs text-muted">crede: {thinks}</span>
+                )}
+                {!blur && compact && p.reminders.length > 0 && (
+                  <span
+                    aria-label={`${p.reminders.length} markers`}
+                    className="absolute -right-2 -bottom-2 rounded-full bg-dark px-1.5 text-xs font-bold text-card"
+                  >
+                    +{p.reminders.length}
+                  </span>
+                )}
+                {!blur && !compact && p.reminders.length > 0 && (
                   // Big tokens: up to 2 rows of chips. Small tokens: 1 chip + "+n".
                   <span className="mt-0.5 w-full overflow-hidden" style={{ maxHeight: w >= 96 ? "2.7em" : "1.35em" }}>
                     <MarkerChips player={p} max={w >= 96 ? 3 : 1} />

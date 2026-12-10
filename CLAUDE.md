@@ -45,15 +45,23 @@ A mobile-first web app that a Narrator uses on their phone to run our in-person 
   stack of previous `GameState` snapshots (capped at 200).
 - Game rules live in pure functions under `lib/game/`, separate from UI. Store changes go through
   `apply(fn: GameState => GameState)`, which pushes the previous state onto the undo stack.
-- @dnd-kit/sortable (seat reorder), vaul (bottom sheets). Later: Serwist (PWA).
+- @dnd-kit/sortable (seat reorder), vaul (bottom sheets).
+- PWA: a hand-made service worker, not Serwist. `@serwist/turbopack` serves the worker from a route handler (no
+  documented static-export support) and `@serwist/next` needs the webpack build; a static export only needs every
+  file of `out/` precached, so `scripts/build-sw.mjs` does that after `next build`.
 - Tooling: ESLint (`npm run lint`), Prettier (`npm run format`), Vitest (`npm test`).
 
 ## Commands
 
-- `npm run dev` — dev server on http://localhost:3000 (`/roles` = temporary role-card gallery)
+- `npm run dev` — dev server on http://localhost:3000 (no service worker in dev)
 - `npm test` — Vitest (`tests/**/*.test.ts`)
-- `npm run build` — static export into `out/`. Run it before `tsc --noEmit`: it generates the `LayoutProps` types.
+- `npm run build` — static export into `out/` + `out/sw.js`. Run it before `tsc --noEmit`: it generates the
+  `LayoutProps` types.
+- `npm run serve` — serve `out/` on http://localhost:4173 like Vercel (offline/install/Lighthouse testing; the
+  `prod` entry in `.claude/launch.json`)
+- `npm run icons` — re-render `public/icons/*.png` (committed)
 - `npm run lint`
+- Deploy: see README ("Deploy"): Vercel, Next.js preset, `npm run build`.
 
 ## Conventions / gotchas
 
@@ -111,6 +119,20 @@ A mobile-first web app that a Narrator uses on their phone to run our in-person 
 - Log: `LogList` (grouped by phase, filters, "Copy log" with an http fallback since the clipboard API needs https);
   copied text is `Phase: text` per line. Night picks log as "Ioana (Otrăvitor) poisoned Vlad"; `execute(s, id,
   detail)` adds "(5 votes)" / "(Copil)".
+- Service worker (`scripts/sw-template.js` → `out/sw.js`): precaches every build file, cache-first, navigations
+  map `/x` → `/x.html`, the router's `.txt` payloads match with `ignoreSearch`. No `skipWaiting` on install: a new
+  version waits until the Narrator taps "Reload" in `components/ServiceWorker.tsx` (registered in production only).
+- Saved games: persist `version` = `SAVE_VERSION` in `lib/game/migrate.ts`. When the saved shape changes, bump it and
+  add a step to `migrateSaved()` (+ a fixture test in `tests/migrate.test.ts`). If a save can't be parsed or
+  migrated, the raw string goes to `mafia-narator-backup` and `loadError` shows "Couldn't load the saved game" on
+  Home (Copy raw data / Start fresh); nothing is ever silently wiped.
+- `GameEnvironment` (in the root layout, so it covers every page): `.theme-night` on `<html>` during night phases,
+  Dim (black overlay, 0–70%) and red-tint (multiply) overlays at night, and the screen wake lock during a game.
+  Night theme = token overrides in `app/globals.css`, so components never special-case night; `tests/contrast.test.ts`
+  checks every text/background token pair ≥ 4.5:1 in both themes. Text on filled good/evil uses `text-on-fill`
+  (white by day, dark at night), never `text-white`.
+- No text under 12px (`text-xs` is the smallest); tap targets ≥ 44px; circle tokens use 12–14px and switch to a
+  "+n" marker badge when small.
 - Bottom sheets: `Sheet` / `ConfirmSheet` in `components/ui/Sheet.tsx` (vaul). Don't add `"use client"` to
   components only used from client pages (Next's editor plugin then flags function props).
 - 19–20 players: there are only 13 Cetățeni, so dealing repeats Cetățeni (shown as a duplicate warning), and the
@@ -124,12 +146,16 @@ A mobile-first web app that a Narrator uses on their phone to run our in-person 
 
 ```
 app/            page.tsx = Home; setup/players, setup/roles, setup/extras, setup/reveal;
-                game = Grimoire, game/night = night script, game/day = day tools; roles = TEMP design check page
-components/     setup/ (SetupShell); grimoire/ (Circle, layout.ts, PlayerList, PlayerSheet, bits, GameAlerts, LogList);
+                game = Grimoire, game/night = night script, game/day = day tools; roles = role reference (search);
+                about = rules & install; manifest.ts
+components/     ServiceWorker; setup/ (SetupShell); grimoire/ (Circle, layout.ts, PlayerList, PlayerSheet, bits, GameAlerts, GameEnvironment,
+                LogList);
                 ui/ (Button, PlayerPicker, RoleCard [compact|normal|large], RolePicker, TeamBadge, Sheet+ConfirmSheet,
-                Toast, WarningList); day/ (VoteCounter)
+                Toast, WarningList, PageHeader); day/ (VoteCounter)
 lib/data/       roles.ts (+ ROLE_TYPES, TYPE_LABELS, TYPE_SINGULAR, REMINDER_LABELS), counts.ts
-lib/game/       types.ts, setup.ts, actions.ts, night.ts, day.ts, win.ts
+lib/game/       types.ts, setup.ts, actions.ts, night.ts, day.ts, win.ts, migrate.ts; lib/clipboard.ts
+scripts/        build-sw.mjs + sw-template.js (service worker), make-icons.mjs, serve-out.mjs
+public/icons/   192, 512, maskable 512, apple-touch-icon
 store/game.ts
 tests/
 ```
@@ -185,7 +211,8 @@ extra players are added as Cetățeni (decision: open to change). Throws outside
 
 - Background "paper" `#F4EFE4` (`bg-paper`), cards `#FFFCF6` (`bg-card`), card border `#D9CCB8` (`border-line`)
 - Good: navy `#1E3F73` (`good`), tint `#E9EEF6` (`good-tint`). Evil: dark red `#8B1E24` (`evil`), tint `#F6E8E6`
-  (`evil-tint`). Ink `#2B2722` (`ink`), muted `#7A7063` (`muted`), dark `#2B2622` (`dark`)
+  (`evil-tint`). Ink `#2B2722` (`ink`), muted `#706659` (`muted`; the sheet's `#7A7063` was 4.2:1 on paper, under
+  AA), dark `#2B2622` (`dark`). Night overrides live in `.theme-night` in `app/globals.css`.
 - Fonts via next/font: Playfair Display (`font-display`: titles, role names, 700/900) and Lato (`font-sans`: body,
   400/700/900)
 - Role cards: rounded 8px, 5px left accent bar in the team colour, role name in Playfair, power text, example in a
@@ -220,7 +247,11 @@ extra players are added as Cetățeni (decision: open to change). Throws outside
    Otrăvit/dead Omul din umbră, Martir Otrăvit/night/Vânător, Primar real/Amețit/Otrăvit, 2 alive at night, night
    self-kill); takeover banner; win screen with roles + log, Confirm win / Keep playing; Grimoire Menu (Declare winner,
    log); log grouping/filters/Copy log; Home "Game over" + "New game, same players" → Roles.
-7. PWA, offline, wake lock, night dimming, deploy to Vercel
+7. **PWA, offline, wake lock, night dimming, deploy** ✅ — hand-made service worker + update prompt, manifest and
+   icons, saved-game migrations with backup, wake lock (Menu toggle), night theme + Dim slider + red tint, `/roles`
+   reference with search, `/about` (rules, install, iOS 18.4 wake-lock note), 12px / 44px / safe-area pass,
+   `vercel.json`, README "Deploy". Offline tested on the production build (cold start, every route, refresh
+   mid-night, update prompt).
 
 Status notes: "Continue game" goes to `/setup/players` while the phase is still setup, else `/game`. Once `winner` is
 set, Home shows "Game over" with "New game, same players" (store `newGame(names)`) and "Review last game".

@@ -25,15 +25,15 @@ export function GameAlerts() {
     const confirmed = !!game.winner;
     return (
       <div className="fixed inset-0 z-30 mx-auto flex max-w-md flex-col bg-paper text-ink">
-        <div className={`shrink-0 px-5 pt-[max(env(safe-area-inset-top),1.25rem)] pb-5 text-white ${good ? "bg-good" : "bg-evil"}`}>
-          <p className="text-[11px] font-black tracking-widest uppercase opacity-80">
+        <div className={`shrink-0 px-5 pt-[max(env(safe-area-inset-top),1.25rem)] pb-5 text-on-fill ${good ? "bg-good" : "bg-evil"}`}>
+          <p className="text-xs font-black tracking-widest uppercase opacity-80">
             {confirmed ? "Game over" : "By the rules"}
           </p>
           <h2 className="font-display text-5xl font-black">{good ? "Buni" : "Răii"} win</h2>
           {win.reason && <p className="mt-1 text-lg">{win.reason}</p>}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-          <h3 className="mb-2 text-[11px] font-black tracking-wider text-muted uppercase">Roles</h3>
+          <h3 className="mb-2 text-xs font-black tracking-wider text-muted uppercase">Roles</h3>
           <ol className="mb-5 divide-y divide-line rounded-lg border border-line bg-card">
             {game.players.map((p) => {
               const role = p.roleId ? ROLES_BY_ID[p.roleId] : undefined;
@@ -55,7 +55,7 @@ export function GameAlerts() {
               );
             })}
           </ol>
-          <h3 className="mb-2 text-[11px] font-black tracking-wider text-muted uppercase">Log</h3>
+          <h3 className="mb-2 text-xs font-black tracking-wider text-muted uppercase">Log</h3>
           <LogList log={game.log} />
         </div>
         <div className="shrink-0 space-y-2 border-t border-line px-4 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
@@ -105,7 +105,7 @@ export function GameAlerts() {
   if (game.pendingTakeover)
     return (
       <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-md px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
-        <div className="rounded-xl bg-evil p-3 text-white shadow-2xl">
+        <div className="rounded-xl bg-evil p-3 text-on-fill shadow-2xl">
           <p className="font-display text-xl font-bold">Omul din umbră becomes Bau-bau</p>
           <p className="mb-2 text-sm opacity-90">
             The Bau-bau died with 5 or more players alive. {name(game.pendingTakeover)} takes over; they&rsquo;re woken

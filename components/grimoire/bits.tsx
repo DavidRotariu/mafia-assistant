@@ -17,11 +17,11 @@ export function MarkerChips({ player, max = 99 }: { player: Player; max?: number
   return (
     <span className="flex max-w-full flex-wrap justify-center gap-0.5">
       {shown.map((r, i) => (
-        <span key={i} className="rounded-sm bg-dark px-1 text-[0.75em] leading-snug whitespace-nowrap text-card">
+        <span key={i} className="rounded-sm bg-dark px-1 text-xs leading-snug whitespace-nowrap text-card">
           {REMINDER_LABELS[r.id]}
         </span>
       ))}
-      {more > 0 && <span className="text-[0.75em] font-bold text-muted">+{more}</span>}
+      {more > 0 && <span className="text-xs font-bold text-muted">+{more}</span>}
     </span>
   );
 }

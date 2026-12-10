@@ -40,7 +40,7 @@ export function SetupShell({
           ‹
         </Link>
         <div className="min-w-0 flex-1 py-2">
-          <p className="text-[11px] font-black tracking-wider text-muted uppercase">Setup · {step}/4</p>
+          <p className="text-xs font-black tracking-wider text-muted uppercase">Setup · {step}/4</p>
           <h1 className="truncate font-display text-xl leading-tight font-bold">{title}</h1>
         </div>
         <button

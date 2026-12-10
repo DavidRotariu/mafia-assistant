@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "@/components/ui/Toast";
+import { copyText } from "@/lib/clipboard";
 import type { LogEntry } from "@/lib/game/types";
 
 const FILTERS = {
@@ -14,19 +15,6 @@ type Filter = keyof typeof FILTERS;
 
 /** Plain text for sharing (WhatsApp): one "Phase: what happened" line per entry, oldest first. */
 export const logText = (log: LogEntry[]) => log.map((e) => `${e.phase}: ${e.text}`).join("\n");
-
-async function copy(text: string) {
-  // navigator.clipboard needs a secure context; the phone may load the app over plain http on the LAN.
-  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
-  const ta = document.createElement("textarea");
-  ta.value = text;
-  ta.style.position = "fixed";
-  ta.style.opacity = "0";
-  document.body.appendChild(ta);
-  ta.select();
-  document.execCommand("copy");
-  ta.remove();
-}
 
 /** The game log grouped by phase, newest first, with filters and "Copy log". */
 export function LogList({ log }: { log: LogEntry[] }) {
@@ -48,14 +36,14 @@ export function LogList({ log }: { log: LogEntry[] }) {
             key={f}
             onClick={() => setFilter(f)}
             aria-pressed={filter === f}
-            className={`min-h-9 rounded-full px-3 text-sm font-bold ${filter === f ? "bg-dark text-card" : "border border-line bg-card"}`}
+            className={`min-h-11 rounded-full px-3 text-sm font-bold ${filter === f ? "bg-dark text-card" : "border border-line bg-card"}`}
           >
             {FILTERS[f].label}
           </button>
         ))}
         <button
           onClick={async () => {
-            await copy(logText(log));
+            await copyText(logText(log));
             toast("Log copied");
           }}
           className="ml-auto min-h-11 rounded-lg px-3 text-sm font-bold text-good"
@@ -68,7 +56,7 @@ export function LogList({ log }: { log: LogEntry[] }) {
       ) : (
         groups.map((g, i) => (
           <section key={i} className="mb-3">
-            <h4 className="mb-1 text-[11px] font-black tracking-wider text-muted uppercase">{g.phase}</h4>
+            <h4 className="mb-1 text-xs font-black tracking-wider text-muted uppercase">{g.phase}</h4>
             <ul className="divide-y divide-line rounded-lg border border-line bg-card">
               {g.entries.map((e, j) => (
                 <li key={j} className="px-3 py-2 text-sm">
