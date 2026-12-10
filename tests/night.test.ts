@@ -363,3 +363,51 @@ describe("bluffs", () => {
     expect(step(saved, "info-mafia").suggestion!.answer).toBe("Profet, Gropar, Copil");
   });
 });
+
+describe("Show info", () => {
+  it("Chef and Vecin: the number", () => {
+    const s = game(["bau-bau", "otravitor", "vecin", "chef", "soldat", "doctor", "martir"], 1);
+    expect(step(s, "chef").show).toEqual({ kind: "number", n: 1 });
+    expect(step(s, "vecin").show).toEqual({ kind: "number", n: 1 });
+  });
+
+  it("Profet: yes / no once both players are picked", () => {
+    const s = game(["bau-bau", "otravitor", "profet", "chef", "mistic", "doctor", "martir"]);
+    expect(step(s, "profet").show).toBeUndefined();
+    const yes = nightPick(s, step(s, "profet").id, [pid(s, "Vlad"), pid(s, "Rebeca")]).state;
+    expect(step(yes, "profet").show).toEqual({ kind: "yesno", yes: true });
+    const no = nightPick(s, step(s, "profet").id, [pid(s, "Ioana"), pid(s, "Rebeca")]).state;
+    expect(step(no, "profet").show).toEqual({ kind: "yesno", yes: false });
+  });
+
+  it("Îngrijitor: the role card and the two players, one of them its holder", () => {
+    const s = game(["bau-bau", "otravitor", "ingrijitor", "bibliotecar", "detectiv", "mistic", "spion", "vecin"], 1);
+    const show = step(s, "ingrijitor").show;
+    if (show?.kind !== "role") throw new Error("expected a role");
+    expect(show.playerIds).toHaveLength(2);
+    expect(show.playerIds.map((id) => s.players.find((p) => p.id === id)!.roleId)).toContain(show.roleId);
+  });
+
+  it("Bibliotecar with no Străini: 0", () => {
+    const s = game(["bau-bau", "otravitor", "ingrijitor", "bibliotecar", "detectiv", "chef", "vecin"], 1);
+    expect(step(s, "bibliotecar").show).toEqual({ kind: "number", n: 0 });
+  });
+
+  it("Martor and Gropar: the real role card", () => {
+    let s = game([...TEN.slice(0, 9), "martor"]);
+    s = nightPick(s, step(s, "bau-bau").id, [pid(s, "Edi")]).state;
+    s = nightPick(s, step(s, "martor").id, [pid(s, "Dani")]).state;
+    expect(step(s, "martor").show).toEqual({ kind: "role", roleId: "spion", playerIds: [] });
+    const g = { ...game(["bau-bau", "otravitor", "ametit", "chef", "gropar", "doctor", "martir"]), executedToday: "p2" };
+    expect(step(g, "gropar").show).toEqual({ kind: "role", roleId: "ametit", playerIds: [] });
+  });
+
+  it("bluffs and the new Bau-bau", () => {
+    const s = setBluffs(game(["bau-bau", "otravitor", "vecin", "chef", "soldat", "doctor", "martir"], 1), ["profet", "gropar", "copil"]);
+    expect(step(s, "info-mafia").show).toEqual({ kind: "roles", roleIds: ["profet", "gropar", "copil"] });
+    let t = game(["bau-bau", "otravitor", "vecin", "chef", "soldat", "doctor", "martir"]);
+    t = nightPick(t, step(t, "bau-bau").id, [pid(t, "Vlad")]).state;
+    t = nightSuccessor(t, pid(t, "Ioana")).state;
+    expect(step(t, "new-mafiot").show).toEqual({ kind: "you-are", roleId: "bau-bau" });
+  });
+});

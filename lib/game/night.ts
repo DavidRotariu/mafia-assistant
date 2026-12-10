@@ -13,6 +13,17 @@ export interface Suggestion {
   alternatives: string[];
 }
 
+/** What the woken player should see, for "Show" mode: the answer by the rules (the Narrator may pick another). */
+export type ShowInfo =
+  | { kind: "number"; n: number }
+  | { kind: "yesno"; yes: boolean }
+  /** A role card, with the players pointed at (Îngrijitor / Bibliotecar / Detectiv), if any. */
+  | { kind: "role"; roleId: string; playerIds: string[] }
+  /** The Bau-bau's 3 bluffs. */
+  | { kind: "roles"; roleIds: string[] }
+  /** "You are" + role: someone became the Bau-bau. */
+  | { kind: "you-are"; roleId: string };
+
 export type KillOutcome = "kill" | "protected" | "soldat" | "primar" | "self";
 
 export interface NightStep {
@@ -28,6 +39,8 @@ export interface NightStep {
   falseInfoAllowed: boolean;
   notes: string[];
   warnings: string[];
+  /** Info steps: what to show the player. */
+  show?: ShowInfo;
   /** Bau-bau step, once a target is picked. */
   kill?: { targetId: string; outcome: KillOutcome; bauBauPoisoned: boolean; killed: string | null };
 }
@@ -173,6 +186,7 @@ function pointInfo(c: Ctx, roleId: string, type: RoleType): NightStep {
         : `The Spion (${m.name}) may be shown as any ${TYPE_SINGULAR[type]}: point at ${m.name} and another player.`,
     );
   if (!holders.length) {
+    if (type === "strain") step.show = { kind: "number", n: 0 };
     step.suggestion = {
       answer:
         type === "strain"
@@ -189,6 +203,7 @@ function pointInfo(c: Ctx, roleId: string, type: RoleType): NightStep {
   );
   const [a, b] = rng() < 0.5 ? [h, other] : [other, h];
   step.suggestion = { answer: `Show the ${roleOf(h)!.name} card. Point at ${a.name} and ${b.name}.`, alternatives };
+  step.show = { kind: "role", roleId: h.roleId!, playerIds: [a.id, b.id] };
   step.notes.push(`${h.name} is the ${roleOf(h)!.name}; ${other.name} is a random other player. Re-roll for another pick.`);
   return step;
 }
@@ -228,7 +243,10 @@ function roleStep(c: Ctx, roleId: string): NightStep {
       return bauBauStep(c);
     case "martor": {
       const step = base(c, roleId, "Wake them although they died. Let them point at a player; show that player's role.", "pick1");
-      if (targets[0]) step.suggestion = revealRole(targets[0]);
+      if (targets[0]) {
+        step.suggestion = revealRole(targets[0]);
+        if (targets[0].roleId) step.show = { kind: "role", roleId: targets[0].roleId, playerIds: [] };
+      }
       return step;
     }
     case "gropar": {
@@ -236,6 +254,7 @@ function roleStep(c: Ctx, roleId: string): NightStep {
       const t = s.players.find((x) => x.id === s.executedToday);
       if (t) {
         step.suggestion = revealRole(t);
+        if (t.roleId) step.show = { kind: "role", roleId: t.roleId, playerIds: [] };
         step.notes.push(`${t.name} was voted out today.`);
       }
       return step;
@@ -251,6 +270,7 @@ function roleStep(c: Ctx, roleId: string): NightStep {
       const { truth, alternatives } = misregisterVariants(s.players, (evil) => chefCount(s.players, evil));
       step.instruction = fingers(truth);
       step.suggestion = { answer: fingers(truth), alternatives };
+      step.show = { kind: "number", n: truth };
       return step;
     }
     case "vecin": {
@@ -259,6 +279,7 @@ function roleStep(c: Ctx, roleId: string): NightStep {
       const { truth, alternatives } = misregisterVariants(nb, (evil) => nb.filter(evil).length);
       step.instruction = fingers(truth);
       step.suggestion = { answer: fingers(truth), alternatives };
+      step.show = { kind: "number", n: truth };
       step.notes.push(`Living neighbours: ${nb.map((x) => `${x.name} (${realRole(x)})`).join(" and ")}.`);
       return step;
     }
@@ -269,6 +290,7 @@ function roleStep(c: Ctx, roleId: string): NightStep {
         const why = targets.filter((t) => t.roleId === "bau-bau" || has(t, "fals-mafiot"));
         step.instruction = yes ? "Nod: yes" : "Shake your head: no";
         step.suggestion = { answer: yes ? "Yes" : "No", alternatives: [] };
+        step.show = { kind: "yesno", yes };
         for (const t of why)
           step.notes.push(t.roleId === "bau-bau" ? `${t.name} is the Bau-bau.` : `${t.name} is the Fals Mafiot.`);
         const m = targets.find((t) => t.roleId === "mistic");
@@ -356,6 +378,7 @@ export function buildNightSteps(s: GameState): NightStep[] {
           : "Show the 3 bluffs (there are no Impostori).",
         input: "bluffs",
         suggestion: { answer: bluffs.map((id) => ROLES_BY_ID[id]?.name ?? id).join(", "), alternatives: [] },
+        show: { kind: "roles", roleIds: bluffs },
         falseInfoAllowed: false,
         notes: s.bluffs ? [] : ["Suggested at random. Tap roles to change them, or re-roll."],
         warnings: bluffs.length < 3 ? ["Fewer than 3 good roles are out of play."] : [],
@@ -409,6 +432,7 @@ export function buildNightSteps(s: GameState): NightStep[] {
         input: "none",
         suggestion: null,
         falseInfoAllowed: false,
+        show: { kind: "you-are", roleId: "bau-bau" },
         notes: nm.duringNight ? ["They don't kill again tonight."] : ["They kill at the Bau-bau step tonight."],
         warnings: [],
       },

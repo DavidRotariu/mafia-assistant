@@ -39,6 +39,10 @@ const PAIRS = [
   ["card", "dark"],
   ["on-fill", "good"],
   ["on-fill", "evil"],
+  ["show-ink", "show-bg"],
+  ["show-muted", "show-bg"],
+  ["show-good", "show-bg"],
+  ["show-evil", "show-bg"],
 ];
 
 describe.each([

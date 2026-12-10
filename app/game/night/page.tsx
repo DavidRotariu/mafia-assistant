@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { GameAlerts } from "@/components/grimoire/GameAlerts";
+import { AnswerCard } from "@/components/night/Show";
 import { PlayerPicker } from "@/components/ui/PlayerPicker";
 import { Button } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
@@ -227,6 +228,8 @@ function StepBody({
       )}
 
       <p className="text-xl leading-snug font-bold">{step.instruction}</p>
+
+      {step.show && <AnswerCard game={game} step={step} />}
 
       {step.suggestion && (
         <section className="rounded-lg border border-l-5 border-line border-l-good bg-card p-3">

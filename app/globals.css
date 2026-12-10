@@ -18,6 +18,27 @@
   /* Night red-tint overlay (multiplied over the screen). */
   --color-night-red: #ff2a1a;
 
+  /* Show mode (held up to a player): cream on black in both themes. */
+  --color-show-bg: #000000;
+  --color-show-ink: #f4efe4;
+  --color-show-muted: #a89a86;
+  --color-show-good: #9db8e8;
+  --color-show-evil: #ee8e93;
+
+  --animate-fade-in: fade-in 150ms ease-out;
+  --animate-rise: rise 180ms ease-out;
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
   --font-display: var(--font-playfair), Georgia, serif;
   --font-sans: var(--font-lato), system-ui, sans-serif;
 }
@@ -44,4 +65,18 @@
 
 body {
   @apply bg-paper font-sans text-ink antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* Playfair's default old-style figures make "0" read as "o": numbers use lining figures. */
+.font-display {
+  font-variant-numeric: lining-nums;
 }

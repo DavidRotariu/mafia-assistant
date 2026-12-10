@@ -5,10 +5,13 @@ import type { Player } from "@/lib/game/types";
 export function RolePicker({
   players,
   forPlayer,
+  current: currentId,
   onPick,
 }: {
   players: Player[];
   forPlayer: Player | undefined;
+  /** Marked "Current" (default: the player's role). */
+  current?: string;
   onPick: (roleId: string) => void;
 }) {
   return (
@@ -19,7 +22,7 @@ export function RolePicker({
           <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-card">
             {ROLES.filter((r) => r.type === t).map((r) => {
               const holders = players.filter((p) => p.roleId === r.id && p.id !== forPlayer?.id);
-              const current = forPlayer?.roleId === r.id;
+              const current = (currentId ?? forPlayer?.roleId) === r.id;
               return (
                 <li key={r.id}>
                   <button
