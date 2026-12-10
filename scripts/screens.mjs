@@ -220,9 +220,11 @@ for (const s of scenes) {
   if (ONLY && !s.name.includes(ONLY)) continue;
   await send("Page.navigate", { url: `${BASE}/roles` });
   await sleep(600);
-  const store = s.state === null ? save(null) : save(s.state, s.extra);
-  await evaluate(`localStorage.clear(); localStorage.setItem("mafia-narator", ${JSON.stringify(store)});
-    ${s.keepSummary ? "" : `localStorage.setItem("mafia-narator-ui", JSON.stringify({ seenSummary: "*" }));`}`);
+  // The day's recap pops up once; mark it seen unless the scene is about it.
+  const ph = s.state?.phase;
+  const seenSummary = ph?.kind === "day" && !s.keepSummary ? `Day ${ph.number}` : "";
+  const store = s.state === null ? save(null) : save(s.state, { seenSummary, ...s.extra });
+  await evaluate(`localStorage.clear(); localStorage.setItem("mafia-narator", ${JSON.stringify(store)});`);
   await send("Page.navigate", { url: BASE + s.url });
   await sleep(1500);
   try {

@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { ScrollText } from "lucide-react";
 import { Circle } from "@/components/grimoire/Circle";
 import { GameAlerts } from "@/components/grimoire/GameAlerts";
 import { LogList } from "@/components/grimoire/LogList";
 import { PlayerList } from "@/components/grimoire/PlayerList";
 import { PlayerSheet } from "@/components/grimoire/PlayerSheet";
+import { SinceCard } from "@/components/grimoire/SinceCard";
 import { Button } from "@/components/ui/Button";
 import { ConfirmSheet, Sheet } from "@/components/ui/Sheet";
 import { toast } from "@/components/ui/Toast";
@@ -20,6 +22,7 @@ import {
   phaseLabel,
   votesNeeded,
 } from "@/lib/game/actions";
+import { sinceLastTime } from "@/lib/game/summary";
 import { declareWinner } from "@/lib/game/win";
 import { useGameStore, useMounted } from "@/store/game";
 
@@ -28,10 +31,10 @@ const LIST_ABOVE = 12;
 export default function GamePage() {
   const router = useRouter();
   const mounted = useMounted();
-  const { game, history, undo, blur, toggleBlur, act, apply, wakeLock, redTint, setPrefs } = useGameStore();
+  const { game, history, undo, blur, toggleBlur, act, apply, wakeLock, redTint, seenSummary, setPrefs } = useGameStore();
   const [view, setView] = useState<"circle" | "list" | null>(null);
   const [tapped, setTapped] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<"menu" | "next" | null>(null);
+  const [sheet, setSheet] = useState<"menu" | "next" | "recap" | null>(null);
 
   if (!mounted) return null;
   if (!game)
@@ -52,6 +55,15 @@ export default function GamePage() {
   const expiring = expiringOnNextPhase(game);
   const executed = players.find((p) => p.id === game.executedToday);
   const alive = aliveCount(game);
+  const summary = sinceLastTime(game);
+  // The recap opens by itself once at the start of each day, and from the header any time.
+  const recapOpen =
+    !!summary &&
+    (sheet === "recap" || (phase.kind === "day" && seenSummary !== phaseLabel(phase) && !game.winner && !game.pendingWin));
+  const closeRecap = () => {
+    setPrefs({ seenSummary: phaseLabel(phase) });
+    setSheet(null);
+  };
 
   const stats = (row: boolean) => (
     <div className={`pointer-events-none text-center ${row ? "flex w-full items-end justify-around" : ""}`}>
@@ -85,6 +97,11 @@ export default function GamePage() {
           <span className="max-[359px]:hidden">{night ? "☾ " : "☀ "}</span>
           {phaseLabel(phase)}
         </h1>
+        {summary && (
+          <button className={headerBtn} aria-label="Since last time" onClick={() => setSheet("recap")}>
+            <ScrollText aria-hidden className="mx-auto size-5" />
+          </button>
+        )}
         <button className={headerBtn} onClick={() => setSheet("menu")}>
           Menu
         </button>
@@ -170,6 +187,13 @@ export default function GamePage() {
           <p className="text-muted">Nothing will be cleared.</p>
         )}
       </ConfirmSheet>
+
+      <Sheet open={recapOpen} onClose={closeRecap} title={`Since last time · Night ${summary?.night ?? ""}`}>
+        {summary && <SinceCard summary={summary} />}
+        <Button className="mt-4" onClick={closeRecap}>
+          Got it
+        </Button>
+      </Sheet>
 
       <Sheet open={sheet === "menu"} onClose={() => setSheet(null)} title="Game">
         <section className="mb-5 space-y-2">

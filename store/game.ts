@@ -58,6 +58,8 @@ interface Store {
   dim: number;
   /** Night red-tint mode. */
   redTint: boolean;
+  /** Phase label ("Day 2") whose "Since last time" card was dismissed, so it doesn't pop up again. */
+  seenSummary: string;
   /** The saved game couldn't be loaded; its raw data is in BACKUP_KEY. */
   loadError: boolean;
   /** Start a new game, optionally with these players already seated (in seat order). */
@@ -69,7 +71,7 @@ interface Store {
   undoTo: (length: number) => string | null;
   setLastNames: (names: string[]) => void;
   toggleBlur: () => void;
-  setPrefs: (p: Partial<Pick<Store, "wakeLock" | "dim" | "redTint" | "loadError">>) => void;
+  setPrefs: (p: Partial<Pick<Store, "wakeLock" | "dim" | "redTint" | "loadError" | "seenSummary">>) => void;
   /**
    * Apply a pure GameState transition (from lib/game) and push the previous state onto the undo stack.
    * Every change is then reviewed for an Omul din umbră takeover or a win (lib/game/win.ts), in the same undo step.
@@ -89,6 +91,7 @@ export const useGameStore = create<Store>()(
       wakeLock: true,
       dim: 0,
       redTint: false,
+      seenSummary: "",
       loadError: false,
       newGame: (names) => set({ game: emptyGame(names), history: [] }),
       resetGame: () => set({ game: null, history: [] }),

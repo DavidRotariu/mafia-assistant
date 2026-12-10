@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { GameAlerts } from "@/components/grimoire/GameAlerts";
 import { SeatPicker } from "@/components/night/SeatPicker";
 import { AnswerCard } from "@/components/night/Show";
+import { SinceCard } from "@/components/grimoire/SinceCard";
 import { RoleIcon } from "@/components/ui/RoleIcon";
 import { Button } from "@/components/ui/Button";
 import { actionToast, toast } from "@/components/ui/Toast";
@@ -14,7 +15,6 @@ import { nextPhase, type ActionResult } from "@/lib/game/actions";
 import {
   bluffPool,
   buildNightSteps,
-  diedTonight,
   nightKill,
   nightPick,
   nightReroll,
@@ -24,6 +24,7 @@ import {
   setNightStep,
   type NightStep,
 } from "@/lib/game/night";
+import { sinceLastTime } from "@/lib/game/summary";
 import type { GameState, Player } from "@/lib/game/types";
 import { useGameStore, useMounted } from "@/store/game";
 
@@ -431,24 +432,11 @@ function Pill({ children, onClick }: { children: ReactNode; onClick: () => void 
 }
 
 function Dawn({ game }: { game: GameState }) {
-  const died = diedTonight(game);
+  const summary = sinceLastTime(game);
   return (
-    <div className="space-y-4 text-center">
-      <h2 className="font-display text-4xl font-black">☀ Dawn</h2>
-      <p className="rounded-lg bg-good-tint px-3 py-2 font-bold text-good">
-        Announce deaths without saying how.
-      </p>
-      {died.length ? (
-        <ul className="space-y-1">
-          {died.map((p) => (
-            <li key={p.id} className="font-display text-2xl font-bold">
-              ☠ {p.name}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="font-display text-2xl font-bold">No one died tonight.</p>
-      )}
+    <div className="animate-rise space-y-4">
+      <h2 className="font-display text-3xl font-black">Dawn</h2>
+      {summary && <SinceCard summary={summary} />}
     </div>
   );
 }
