@@ -10,6 +10,10 @@ import type { GameState } from "@/lib/game/types";
 import { reviewAfter } from "@/lib/game/win";
 
 const KEY = "mafia-narator";
+
+export type TextSize = "normal" | "large" | "xl";
+/** Root font size per setting (Tailwind sizes are rem, so everything scales). */
+export const TEXT_SCALE: Record<TextSize, number> = { normal: 1, large: 1.125, xl: 1.25 };
 /** Where a save that couldn't be read or migrated is kept, untouched, for "Copy raw data". */
 export const BACKUP_KEY = "mafia-narator-backup";
 
@@ -63,6 +67,8 @@ interface Store {
   dim: number;
   /** Night red-tint mode. */
   redTint: boolean;
+  /** Base font size (Menu → Text size): scales every rem. */
+  textSize: TextSize;
   /** Phase label ("Day 2") whose "Since last time" card was dismissed, so it doesn't pop up again. */
   seenSummary: string;
   /** The saved game couldn't be loaded; its raw data is in BACKUP_KEY. */
@@ -76,7 +82,7 @@ interface Store {
   undoTo: (length: number) => string | null;
   setLastNames: (names: string[]) => void;
   toggleBlur: () => void;
-  setPrefs: (p: Partial<Pick<Store, "wakeLock" | "dim" | "redTint" | "loadError" | "seenSummary">>) => void;
+  setPrefs: (p: Partial<Pick<Store, "wakeLock" | "dim" | "redTint" | "loadError" | "seenSummary" | "textSize">>) => void;
   /**
    * Apply a pure GameState transition (from lib/game) and push the previous state onto the undo stack.
    * Every change is then reviewed for an Omul din umbră takeover or a win (lib/game/win.ts), in the same undo step.
@@ -97,6 +103,7 @@ export const useGameStore = create<Store>()(
       wakeLock: true,
       dim: 0,
       redTint: false,
+      textSize: "normal",
       seenSummary: "",
       loadError: false,
       newGame: (names) => set({ game: emptyGame(names), history: [] }),

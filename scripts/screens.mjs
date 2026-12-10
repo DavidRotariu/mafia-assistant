@@ -120,6 +120,9 @@ const click = (t) => `(() => {
   el.click();
 })()`;
 
+const escape = `document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))`;
+
+// `m8`: the actions after milestone 8, where they changed.
 const scenes = [
   { name: "01-home-empty", state: null, url: "/" },
   { name: "02-home-game", state: day1(), url: "/" },
@@ -131,7 +134,7 @@ const scenes = [
   { name: "08-grimoire-day-circle", state: day1(), url: "/game" },
   { name: "09-grimoire-day-list", state: day1(), url: "/game", actions: [click("List")] },
   { name: "10-grimoire-night-circle", state: night2(7), url: "/game" },
-  { name: "11-grimoire-15-circle", state: game15(), url: "/game", actions: [click("Circle")] },
+  { name: "11-grimoire-15-circle", state: game15(), url: "/game", actions: [click("Circle")], m8: [click("Menu"), click("Circle view"), escape] },
   { name: "12-grimoire-15-list", state: game15(), url: "/game" },
   { name: "13-player-sheet", state: day1(), url: "/game", actions: [click("Rebeca")] },
   { name: "14-night1-impostori", state: night1(0), url: "/game/night" },
@@ -158,7 +161,8 @@ const scenes = [
   { name: "34-show-profet", state: night1Picked(6), url: "/game/night", actions: [click("Show")], after: true },
   { name: "35-show-bluffs", state: night1Picked(1), url: "/game/night", actions: [click("Show")], after: true },
   { name: "36-vote-list", state: day1Votes(), url: "/game/day", actions: [click("Ioana nominated"), click("List")], after: true },
-  { name: "37-grimoire-15-large-text", state: game15(), url: "/game", extra: { textSize: "large" }, after: true },
+  { name: "37-grimoire-15-large-text", state: game15(), url: "/game", extra: { textSize: "large" }, after: true,
+    actions: [click("Menu"), click("Circle view"), escape] },
   { name: "38-day-summary", state: day2(), url: "/game", after: true, keepSummary: true },
   { name: "39-players-groups", state: game9({ roles: false }), url: "/setup/players", after: true,
     extra: { groups: [{ name: "Friday group", names: NAMES9 }, { name: "Family", names: NAMES9.slice(0, 6) }] } },
@@ -228,7 +232,7 @@ for (const s of scenes) {
   await send("Page.navigate", { url: BASE + s.url });
   await sleep(1500);
   try {
-    for (const a of s.actions ?? []) {
+    for (const a of (SET !== "before" && s.m8) || s.actions || []) {
       await evaluate(a);
       await sleep(700);
     }

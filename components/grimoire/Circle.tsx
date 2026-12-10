@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { RoleIcon } from "@/components/ui/RoleIcon";
 import type { Player } from "@/lib/game/types";
+import { TEXT_SCALE, useGameStore } from "@/store/game";
 import { DeadVoteDot, MarkerChips, roleInfo, teamBorder, teamText } from "./bits";
 import { circleLayout } from "./layout";
 
@@ -17,6 +18,7 @@ export function Circle({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
+  const scale = useGameStore((s) => TEXT_SCALE[s.textSize]);
   useLayoutEffect(() => {
     const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
     ro.observe(ref.current!);
@@ -25,7 +27,7 @@ export function Circle({
 
   const { w, h, points } = circleLayout(players.length, size.w, size.h);
   // Never under 12px. Small tokens (many players) only fit name + role, so markers become a "+n" badge.
-  const fontSize = Math.max(12, Math.min(14, w / 7));
+  const fontSize = Math.max(12, Math.min(14, w / 7)) * scale;
   const compact = h < 64;
   // 15+ players: the icon replaces the role name (the name is in the player sheet).
   const iconOnly = players.length >= 15;

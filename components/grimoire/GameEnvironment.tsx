@@ -1,7 +1,77 @@
 "use client";
 
+import { EyeOff } from "lucide-react";
 import { useEffect } from "react";
-import { useGameStore, useMounted } from "@/store/game";
+import { create } from "zustand";
+import { TEXT_SCALE, useGameStore, useMounted } from "@/store/game";
+
+/** Privacy veil over the whole app. UI only: not saved, not undoable. */
+export const useVeil = create<{ on: boolean }>(() => ({ on: false }));
+const LONG_PRESS_MS = 600;
+
+/**
+ * During a game: veil the screen when the app goes to the background (it stays until tapped), and toggle the veil
+ * with a ~600 ms long press anywhere.
+ */
+function usePrivacy(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    const onHide = () => {
+      if (document.visibilityState === "hidden") useVeil.setState({ on: true });
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let start: { x: number; y: number } | null = null;
+    // After a long press, the click that ends it must not reach whatever is under the finger.
+    let swallow = false;
+    const cancel = () => {
+      clearTimeout(timer);
+      start = null;
+      if (swallow) setTimeout(() => (swallow = false), 400);
+    };
+    const onClick = (e: MouseEvent) => {
+      if (!swallow) return;
+      swallow = false;
+      e.stopPropagation();
+      e.preventDefault();
+    };
+    const onDown = (e: PointerEvent) => {
+      if (!e.isPrimary) return;
+      start = { x: e.clientX, y: e.clientY };
+      timer = setTimeout(() => {
+        start = null;
+        useVeil.setState((v) => ({ on: !v.on }));
+        try {
+          navigator.vibrate?.(30);
+        } catch {
+          // unsupported
+        }
+        swallow = true;
+      }, LONG_PRESS_MS);
+    };
+    const onMove = (e: PointerEvent) => {
+      if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) cancel();
+    };
+    // A long press would otherwise open the browser's context menu (links, images).
+    const noMenu = (e: Event) => e.preventDefault();
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pointerdown", onDown, true);
+    window.addEventListener("pointermove", onMove, true);
+    window.addEventListener("pointerup", cancel, true);
+    window.addEventListener("pointercancel", cancel, true);
+    window.addEventListener("contextmenu", noMenu);
+    window.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("click", onClick, true);
+      cancel();
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pointerdown", onDown, true);
+      window.removeEventListener("pointermove", onMove, true);
+      window.removeEventListener("pointerup", cancel, true);
+      window.removeEventListener("pointercancel", cancel, true);
+      window.removeEventListener("contextmenu", noMenu);
+    };
+  }, [active]);
+}
 
 /** Keep the screen awake while `on`; re-acquired when the app returns to the foreground. Ignored where unsupported. */
 function useWakeLock(on: boolean) {
@@ -37,16 +107,44 @@ function useWakeLock(on: boolean) {
  */
 export function GameEnvironment() {
   const mounted = useMounted();
-  const { game, wakeLock, dim, redTint } = useGameStore();
+  const { game, wakeLock, dim, redTint, textSize } = useGameStore();
+  const veil = useVeil((v) => v.on);
   const night = mounted && game?.phase.kind === "night" && !game.winner;
-  useWakeLock(mounted && !!game && game.phase.kind !== "setup" && !game.winner && wakeLock);
+  const playing = mounted && !!game && game.phase.kind !== "setup" && !game.winner;
+  useWakeLock(playing && wakeLock);
+  usePrivacy(playing);
+
+  useEffect(() => {
+    document.documentElement.style.fontSize = `${TEXT_SCALE[textSize] * 100}%`;
+  }, [textSize]);
+  useEffect(() => {
+    // No text selection or iOS callout from long presses during a game.
+    document.documentElement.classList.toggle("select-none", playing);
+  }, [playing]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("theme-night", night);
     return () => document.documentElement.classList.remove("theme-night");
   }, [night]);
 
-  if (!night) return null;
+  return (
+    <>
+      {playing && veil && (
+        <button
+          onClick={() => useVeil.setState({ on: false })}
+          className="animate-fade-in fixed inset-0 z-[180] flex flex-col items-center justify-center gap-3 bg-paper/70 text-ink backdrop-blur-2xl"
+        >
+          <EyeOff aria-hidden className="size-10 text-muted" />
+          <span className="font-display text-2xl font-black">Hidden</span>
+          <span className="text-sm text-muted">Tap to show · long press anywhere to hide again</span>
+        </button>
+      )}
+      {night && <NightOverlays redTint={redTint} dim={dim} />}
+    </>
+  );
+}
+
+function NightOverlays({ redTint, dim }: { redTint: boolean; dim: number }) {
   return (
     <>
       {redTint && <div aria-hidden className="pointer-events-none fixed inset-0 z-[200] bg-night-red mix-blend-multiply" />}

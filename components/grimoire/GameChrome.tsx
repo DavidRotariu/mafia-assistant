@@ -26,7 +26,8 @@ export function IconButton({
       aria-pressed={pressed}
       disabled={disabled}
       onClick={onClick}
-      className={`grid size-11 shrink-0 place-items-center rounded-lg text-good transition-colors duration-150 disabled:opacity-30 ${
+      // Fixed px (not rem): the header must still fit at the Large / Extra large text sizes.
+      className={`grid size-[44px] shrink-0 place-items-center rounded-lg text-good transition-colors duration-150 disabled:opacity-30 ${
         pressed ? "bg-good-tint" : ""
       }`}
     >
@@ -40,7 +41,7 @@ export function GameHeader({ back, title, children }: { back: { href: string; la
   const { history, undo } = useGameStore();
   return (
     <header className="flex h-[calc(3.25rem+env(safe-area-inset-top))] shrink-0 items-center gap-0.5 border-b border-line bg-paper px-1 pt-[env(safe-area-inset-top)]">
-      <Link href={back.href} aria-label={back.label} title={back.label} className="grid size-11 shrink-0 place-items-center text-muted">
+      <Link href={back.href} aria-label={back.label} title={back.label} className="grid size-[44px] shrink-0 place-items-center text-muted">
         <ChevronLeft aria-hidden className="size-6" />
       </Link>
       <h1 className="flex min-w-0 flex-1 items-center gap-1.5 truncate font-display text-xl font-black">{title}</h1>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Eye, EyeOff, Gavel, ListOrdered, Menu as MenuIcon, Moon, ScrollText, Sun } from "lucide-react";
+import { Gavel, ListOrdered, Menu as MenuIcon, Moon, ScrollText, Sun } from "lucide-react";
 import { Circle } from "@/components/grimoire/Circle";
 import { GameAlerts } from "@/components/grimoire/GameAlerts";
 import { ActionBar, GameHeader, IconButton, PrimaryAction } from "@/components/grimoire/GameChrome";
@@ -32,7 +32,7 @@ const LIST_ABOVE = 12;
 export default function GamePage() {
   const router = useRouter();
   const mounted = useMounted();
-  const { game, blur, toggleBlur, apply, wakeLock, redTint, seenSummary, setPrefs } = useGameStore();
+  const { game, blur, toggleBlur, apply, wakeLock, redTint, seenSummary, textSize, setPrefs } = useGameStore();
   const [view, setView] = useState<"circle" | "list" | null>(null);
   const [tapped, setTapped] = useState<string | null>(null);
   const [sheet, setSheet] = useState<"menu" | "next" | "recap" | null>(null);
@@ -107,9 +107,6 @@ export default function GamePage() {
             <Gavel aria-hidden className="size-5" />
           </IconButton>
         )}
-        <IconButton label={blur ? "Show roles" : "Hide roles"} pressed={blur} onClick={toggleBlur}>
-          {blur ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}
-        </IconButton>
         <IconButton label="Menu" onClick={() => setSheet("menu")}>
           <MenuIcon aria-hidden className="size-5" />
         </IconButton>
@@ -165,6 +162,20 @@ export default function GamePage() {
 
       <Sheet open={sheet === "menu"} onClose={() => setSheet(null)} title="Game">
         <section className="mb-5 space-y-2">
+          <Toggle label="Hide roles" hint="Names only on the Grimoire" on={blur} onChange={toggleBlur} />
+          <div className="flex min-h-12 items-center gap-3 rounded-lg border border-line bg-card py-1 pr-1 pl-3">
+            <span className="flex-1 font-bold">Text size</span>
+            {(["normal", "large", "xl"] as const).map((t) => (
+              <button
+                key={t}
+                aria-pressed={textSize === t}
+                onClick={() => setPrefs({ textSize: t })}
+                className={`min-h-11 rounded-md px-2.5 text-sm font-bold ${textSize === t ? "bg-dark text-card" : "text-muted"}`}
+              >
+                {{ normal: "Normal", large: "Large", xl: "Extra large" }[t]}
+              </button>
+            ))}
+          </div>
           <Toggle
             label="Circle view"
             hint="Off: list (the default above 12 players)"
