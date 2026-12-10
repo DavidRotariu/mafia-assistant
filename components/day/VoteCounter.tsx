@@ -1,4 +1,4 @@
-import { Hand, Skull } from "lucide-react";
+import { Hand, Skull, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { DeadVoteDot } from "@/components/grimoire/bits";
 import { Button } from "@/components/ui/Button";
@@ -76,7 +76,7 @@ export function VoteCounter({
   );
   const notes = warnings.map((w) => (
     <p key={w} className="rounded-lg border border-evil/30 bg-evil-tint px-3 py-2 text-sm text-evil">
-      ⚠ {w}
+      <TriangleAlert aria-hidden className="mr-1 inline size-4 shrink-0 align-[-0.15em]" />{w}
     </p>
   ));
 
@@ -87,7 +87,7 @@ export function VoteCounter({
           <p className="text-sm text-muted">
             Nominated by <b className="text-ink">{name(n.nominator)}</b>
           </p>
-          <button onClick={() => setList(false)} className="min-h-11 px-2 text-sm font-bold text-good">
+          <button onClick={() => setList(false)} className="min-h-11 min-w-11 px-2 text-sm font-bold text-good">
             One by one
           </button>
         </div>
@@ -206,10 +206,10 @@ export function VoteCounter({
             </button>
           </div>
           <div className="flex justify-between">
-            <button onClick={() => setList(true)} className="min-h-11 px-2 text-sm font-bold text-good">
+            <button onClick={() => setList(true)} className="min-h-11 min-w-11 px-2 text-sm font-bold text-good">
               List
             </button>
-            <button onClick={onLock} className="min-h-11 px-2 text-sm font-bold text-good">
+            <button onClick={onLock} className="min-h-11 min-w-11 px-2 text-sm font-bold text-good">
               Lock now ({n.voters.length})
             </button>
           </div>
@@ -227,10 +227,10 @@ export function VoteCounter({
             {lockLabel}
           </Button>
           <div className="flex justify-between">
-            <button onClick={() => setList(true)} className="min-h-11 px-2 text-sm font-bold text-good">
+            <button onClick={() => setList(true)} className="min-h-11 min-w-11 px-2 text-sm font-bold text-good">
               List
             </button>
-            <button onClick={() => setAt(0)} className="min-h-11 px-2 text-sm font-bold text-good">
+            <button onClick={() => setAt(0)} className="min-h-11 min-w-11 px-2 text-sm font-bold text-good">
               Count again from the start
             </button>
           </div>

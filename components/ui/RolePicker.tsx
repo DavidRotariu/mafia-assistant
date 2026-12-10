@@ -1,3 +1,4 @@
+import { TriangleAlert } from "lucide-react";
 import { ROLES, ROLE_TYPES, TYPE_LABELS } from "@/lib/data/roles";
 import type { Player } from "@/lib/game/types";
 import { RoleIcon } from "./RoleIcon";
@@ -39,7 +40,7 @@ export function RolePicker({
                     ) : (
                       holders.length > 0 && (
                         <span className="text-right text-xs text-evil">
-                          ⚠ In play: {holders.map((h) => h.name).join(", ")}
+                          <TriangleAlert aria-hidden className="mr-1 inline size-4 shrink-0 align-[-0.15em]" />In play: {holders.map((h) => h.name).join(", ")}
                         </span>
                       )
                     )}

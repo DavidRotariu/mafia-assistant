@@ -64,6 +64,10 @@ A mobile-first web app that a Narrator uses on their phone to run our in-person 
   `prod` entry in `.claude/launch.json`)
 - `npm run icons` — re-render `public/icons/*.png` (committed)
 - `npm run lint`
+- `node scripts/screens.mjs before|after|check [name]` — screenshots of every screen at 375×812 from seeded states
+  into `docs/ui-audit/<set>/` (headless Edge over CDP; `BASE` defaults to the `npm run serve` build, set
+  `BASE=http://localhost:3000` for dev). Also prints any visible tap target < 44px or text < 12px. `check/` is
+  gitignored; `dump <scene>` prints a scene's store JSON.
 - Deploy: see README ("Deploy"): Vercel, Next.js preset, `npm run build`.
 
 ## Conventions / gotchas
@@ -81,7 +85,38 @@ A mobile-first web app that a Narrator uses on their phone to run our in-person 
   Romanian (character sheet); Killed tonight / Voted out today / Power used are app-only, so English.
 - Circle layout (`components/grimoire/layout.ts`) spaces tokens evenly by arc length on an ellipse and picks the
   biggest token (44–112px wide, ≥ 44px tall) that doesn't overlap; `tests/layout.test.ts` checks 5–20 on 375px.
-- Toasts: `toast()` / `<Toaster/>` in `components/ui/Toast.tsx` (mounted in the root layout).
+- Toasts: `toast(text, tone, undo?)` / `<Toaster/>` in `components/ui/Toast.tsx` (mounted in the root layout), at the
+  bottom above the action bar. Run a game action from the UI with `runAction(fn, quiet?)`: it shows warnings, then a
+  toast with the new log line and an inline Undo (5 s) that calls the store's `undoTo(historyLength)`, so it undoes
+  exactly that action even after later ones. `quiet` = warnings only (when a sheet stays open).
+- Game screens share `GameHeader` / `IconButton` / `ActionBar` / `PrimaryAction` (`components/grimoire/GameChrome.tsx`):
+  back, title, secondary actions as 44px icon buttons, Undo; one primary action, full width, bottom, above the
+  safe-area inset ("Next step" / "Start day N" at night, "New nomination" / "End day N" by day, "Start night N" /
+  "Start day N" on the Grimoire). Secondary things go in the header or Grimoire → Menu (Hide roles, text size,
+  circle view, keep screen on, red tint, declare winner). Icons: lucide-react only, no emoji/glyphs as icons.
+- Role icons: `ROLE_ICONS` in `lib/data/roles.ts` (lucide), drawn by `RoleIcon` (team colour by default). Grimoire
+  tokens at 15+ players show the icon instead of the role name.
+- Show mode (`components/night/Show.tsx`): night steps with something to show carry a structured `step.show`
+  (`ShowInfo` in `lib/game/night.ts`: number, yesno, role + players, roles, you-are). `AnswerCard` shows it big with
+  −/+ / DA-NU / Change role; the Narrator's override is UI-only (`usePicks`, not saved, dropped if the rules' answer
+  changes) and is what `ShowOverlay` shows (full screen, `show-*` tokens = cream on black in both themes).
+- Night picks: `SeatPicker` (`components/night/SeatPicker.tsx`) is a seat circle up to 12 players, a list above (toggle
+  either way). A pick that completes a step with nothing to show and no warnings auto-advances after 400 ms
+  (`autoAdvances()` in the night page) with a toast like "Otrăvit: Vlad · Undo"; info steps never auto-advance.
+- Vote counter (`components/day/VoteCounter.tsx`): one voter at a time in voting order (No / Up, dots to go back,
+  `navigator.vibrate(15)`), "List" for the old all-at-once view. It reopens after the last raised hand.
+- "Since last time": `sinceLastTime(state)` (`lib/game/summary.ts`, derived from state + log, no new saved fields) →
+  `SinceCard` at dawn and in the Grimoire recap sheet, which opens once per day (`seenSummary` pref) and from the
+  header. Vote results also contain "→" in the log, so role changes skip "Vote on …" lines.
+- Privacy: `GameEnvironment` veils the screen (non-persisted `useVeil`) on `visibilitychange` → hidden and on a 600 ms
+  long press anywhere (the click that ends it is swallowed); only a tap on the veil reveals. `textSize`
+  (normal/large/xl → `TEXT_SCALE`) sets the root font size; header icon buttons and circle seat badges use fixed px
+  so they still fit.
+- Setup: `parseNames()` (`lib/game/setup.ts`) splits pasted text on new lines/commas/semicolons and strips emoji and
+  numbering; saved groups (`groups` in the store beside `lastNames`) are saved from the reveal screen and listed on
+  Players.
+- Animations: `animate-fade-in` (150 ms) / `animate-rise` (180 ms) tokens; a global `prefers-reduced-motion` rule
+  cuts all animations and transitions.
 - The player sheet always offers every action (Kill, Execute, Shot by Vânător, Revive, Dead vote, Change role);
   only the emphasis changes with alive/dead.
 - `players` is always kept in seat order (`players[i].seat === i`); use `renumber()` after adding/removing.
@@ -152,12 +187,13 @@ app/            page.tsx = Home; setup/players, setup/roles, setup/extras, setup
                 game = Grimoire, game/night = night script, game/day = day tools; roles = role reference (search);
                 about = rules & install; manifest.ts
 components/     ServiceWorker; setup/ (SetupShell); grimoire/ (Circle, layout.ts, PlayerList, PlayerSheet, bits, GameAlerts, GameEnvironment,
-                LogList);
-                ui/ (Button, PlayerPicker, RoleCard [compact|normal|large], RolePicker, TeamBadge, Sheet+ConfirmSheet,
-                Toast, WarningList, PageHeader); day/ (VoteCounter)
+                GameChrome, SinceCard, LogList); night/ (SeatPicker, Show);
+                ui/ (Button, PlayerPicker, RoleCard [compact|normal|large], RoleIcon, RolePicker, TeamBadge,
+                Sheet+ConfirmSheet, Toast, WarningList, PageHeader); day/ (VoteCounter)
 lib/data/       roles.ts (+ ROLE_TYPES, TYPE_LABELS, TYPE_SINGULAR, REMINDER_LABELS), counts.ts
-lib/game/       types.ts, setup.ts, actions.ts, night.ts, day.ts, win.ts, migrate.ts; lib/clipboard.ts
-scripts/        build-sw.mjs + sw-template.js (service worker), make-icons.mjs, serve-out.mjs
+lib/game/       types.ts, setup.ts, actions.ts, night.ts, day.ts, win.ts, summary.ts, migrate.ts; lib/clipboard.ts
+scripts/        build-sw.mjs + sw-template.js (service worker), make-icons.mjs, serve-out.mjs, screens.mjs
+docs/ui-audit/  before/ and after/ screenshots for UI-AUDIT.md (milestone 8)
 public/icons/   192, 512, maskable 512, apple-touch-icon
 store/game.ts
 tests/
@@ -255,6 +291,11 @@ extra players are added as Cetățeni (decision: open to change). Throws outside
    reference with search, `/about` (rules, install, iOS 18.4 wake-lock note), 12px / 44px / safe-area pass,
    `vercel.json`, README "Deploy". Offline tested on the production build (cold start, every route, refresh
    mid-night, update prompt).
+8. **UI pass** ✅ — audit + before/after screenshots in `UI-AUDIT.md`; 8a Show mode; 8b seat-circle picker,
+   auto-advance with Undo toast, big answer + small reasoning; 8c one-voter-at-a-time vote counter; 8d role icons;
+   8e "Since last time" card (dawn + day recap); 8f one header + one bottom action, toasts with Undo; 8g paste list +
+   saved groups; 8h veil on background/long press, text size; 8i lucide icons instead of glyphs, compact player
+   sheet, day stats, empty state, transitions; 8j Dim/Red behind the night header's light button.
 
 Status notes: "Continue game" goes to `/setup/players` while the phase is still setup, else `/game`. Once `winner` is
 set, Home shows "Game over" with "New game, same players" (store `newGame(names)`) and "Review last game".

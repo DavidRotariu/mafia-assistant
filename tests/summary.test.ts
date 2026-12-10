@@ -45,6 +45,8 @@ describe("sinceLastTime", () => {
   it("lists role changes such as a takeover", () => {
     let s = nextPhase(day1()).state;
     s = changeRole(s, "p6", "bau-bau").state;
+    // Vote results also use an arrow ("… → on the block"); they aren't role changes.
+    s = { ...s, log: [...s.log, { at: "", phase: "Day 1", text: "Vote on Sara: 5 of 5 needed (9 alive) → on the block" }] };
     expect(sinceLastTime(s)!.roleChanges).toEqual(["Rebeca: Omul din umbră → Bau-bau"]);
   });
 });

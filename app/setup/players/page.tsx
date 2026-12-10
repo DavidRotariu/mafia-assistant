@@ -11,7 +11,7 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ClipboardPaste, Users, X } from "lucide-react";
+import { ClipboardPaste, GripVertical, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode, type SubmitEvent } from "react";
 import { SetupShell } from "@/components/setup/SetupShell";
@@ -85,7 +85,7 @@ export default function PlayersPage() {
       }
     >
       <p className="mb-3 text-sm text-muted">
-        Add players in the order they sit, going clockwise around the circle. Drag ⠿ to change seats.
+        Add players in the order they sit, going clockwise around the circle. Drag <GripVertical aria-hidden className="inline size-4 align-[-0.15em]" /> to change seats.
       </p>
 
       <form onSubmit={add} className="mb-4 flex gap-2">
@@ -201,7 +201,7 @@ function Row({ player, onRename, onRemove }: { player: Player; onRename: (v: str
         aria-label={`Move ${player.name}`}
         className="grid size-11 shrink-0 cursor-grab touch-none place-items-center text-xl text-muted"
       >
-        ⠿
+        <GripVertical aria-hidden className="inline size-5 align-[-0.15em]" />
       </button>
       <span className="w-6 shrink-0 text-center text-sm font-black text-muted">{player.seat + 1}</span>
       {/* Edit in place; keyed by name so Undo resets the field. */}

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, Moon, SunDim } from "lucide-react";
+import { ChevronLeft, Moon, SunDim, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -335,7 +335,7 @@ function StepBody({
 
       {step.warnings.map((w) => (
         <p key={w} className="rounded-lg border border-evil/30 bg-evil-tint px-3 py-2 text-sm text-evil">
-          ⚠ {w}
+          <TriangleAlert aria-hidden className="mr-1 inline size-4 shrink-0 align-[-0.15em]" />{w}
         </p>
       ))}
 
@@ -391,7 +391,7 @@ function Bluffs({
           </button>
         ))}
       </div>
-      {current.length !== 3 && <p className="text-sm text-evil">⚠ {current.length} selected; the rules say 3.</p>}
+      {current.length !== 3 && <p className="text-sm text-evil"><TriangleAlert aria-hidden className="mr-1 inline size-4 shrink-0 align-[-0.15em]" />{current.length} selected; the rules say 3.</p>}
       <Button
         variant="secondary"
         onClick={() => apply((g) => setBluffs(g, randomBluffs(g)))}

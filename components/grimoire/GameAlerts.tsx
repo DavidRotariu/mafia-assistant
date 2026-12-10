@@ -1,6 +1,7 @@
 "use client";
 
 import { Skull, Undo2 } from "lucide-react";
+import { RoleIcon } from "@/components/ui/RoleIcon";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { TeamBadge } from "@/components/ui/TeamBadge";
@@ -46,6 +47,7 @@ export function GameAlerts() {
                     {p.name}
                   </span>
                   <span className={`font-display font-bold ${role?.team === "evil" ? "text-evil" : "text-good"}`}>
+                    {role && <RoleIcon roleId={role.id} className="mr-1 inline size-4 align-[-0.1em]" />}
                     {role?.name ?? "—"}
                     {p.roleId === "ametit" && p.shownRoleId && (
                       <span className="font-sans text-xs font-normal text-muted"> (thought: {ROLES_BY_ID[p.shownRoleId]?.name})</span>

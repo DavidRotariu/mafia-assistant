@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, Crosshair, Gavel, Sun } from "lucide-react";
+import { ChevronLeft, Crosshair, Gavel, Sun, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -385,7 +385,7 @@ function EndDay({
       )}
       {onBlock && already && (
         <p className="rounded-lg border border-evil/30 bg-evil-tint px-3 py-2 text-sm text-evil">
-          ⚠ Only one player can be voted out per day by the rules. You can still vote out {name(onBlock)}.
+          <TriangleAlert aria-hidden className="mr-1 inline size-4 shrink-0 align-[-0.15em]" />Only one player can be voted out per day by the rules. You can still vote out {name(onBlock)}.
         </p>
       )}
       {primar && (

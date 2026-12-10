@@ -132,7 +132,7 @@ const scenes = [
   { name: "06-reveal", state: game9(), url: "/setup/reveal" },
   { name: "07-reveal-card", state: game9(), url: "/setup/reveal", actions: [click("Show my role")] },
   { name: "08-grimoire-day-circle", state: day1(), url: "/game" },
-  { name: "09-grimoire-day-list", state: day1(), url: "/game", actions: [click("List")] },
+  { name: "09-grimoire-day-list", state: day1(), url: "/game", actions: [click("List")], m8: [click("Menu"), click("Circle view"), escape] },
   { name: "10-grimoire-night-circle", state: night2(7), url: "/game" },
   { name: "11-grimoire-15-circle", state: game15(), url: "/game", actions: [click("Circle")], m8: [click("Menu"), click("Circle view"), escape] },
   { name: "12-grimoire-15-list", state: game15(), url: "/game" },
@@ -211,7 +211,7 @@ const send = (method, params = {}) =>
     ws.send(JSON.stringify({ id, method, params }));
   });
 const evaluate = async (expression) => {
-  const r = await send("Runtime.evaluate", { expression, awaitPromise: true });
+  const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
   if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
   return r.result.value;
 };
@@ -241,7 +241,23 @@ for (const s of scenes) {
   }
   const { data } = await send("Page.captureScreenshot", { format: "jpeg", quality: 72 });
   writeFileSync(new URL(`${s.name}.jpg`, OUT), Buffer.from(data, "base64"));
-  console.log("✓", s.name);
+  // Tap targets under 44px and text under 12px on this screen (visible, interactive / text elements).
+  const small = await evaluate(`(() => {
+    const out = [];
+    for (const e of document.querySelectorAll("button,a,input,select,summary,[role=button]")) {
+      const r = e.getBoundingClientRect();
+      if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight) continue;
+      if (e.type === "range" ? r.height < 44 : r.width < 44 || r.height < 44)
+        out.push("tap " + Math.round(r.width) + "x" + Math.round(r.height) + " " + (e.innerText || e.getAttribute("aria-label") || e.tagName).trim().slice(0, 24));
+    }
+    for (const e of document.querySelectorAll("body *")) {
+      if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+      const f = parseFloat(getComputedStyle(e).fontSize);
+      if (f < 12 && e.getClientRects().length) out.push("text " + f + "px " + e.textContent.trim().slice(0, 24));
+    }
+    return out;
+  })()`);
+  console.log("✓", s.name, small.length ? "\n   " + small.join("\n   ") : "");
 }
 
 ws.close();

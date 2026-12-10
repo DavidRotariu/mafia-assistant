@@ -32,7 +32,7 @@ export function sinceLastTime(s: GameState): SinceLastTime | null {
     died: record ? diedTonight(s) : [],
     poisoned: s.players.filter((p) => p.reminders.some((r) => r.id === "otravit")),
     protected: protectedIds.map(byId).filter((p): p is Player => !!p),
-    roleChanges: s.log.filter((e) => since(e.phase) && e.text.includes(" → ")).map((e) => e.text),
+    roleChanges: s.log.filter((e) => since(e.phase) && !e.text.startsWith("Vote on ") && e.text.includes(" → ")).map((e) => e.text),
     votedOut: s.log.filter((e) => e.phase === `Day ${night - 1}` && e.text.includes(" was voted out")).map((e) => e.text),
   };
 }

@@ -39,9 +39,45 @@ seen in the screenshots.
 
 ### Extra item (not in the milestone list)
 
-**8j. Night header diet.** Move Dim and Red into a compact "☾ Dim" popover in the night header (one tap to open,
+**8j. Night header diet.** Move Dim and Red into a compact popover in the night header (one tap to open,
 settings kept), drop the duplicate "Wake: …" label, and give the freed ~90px to the step content.
 
 ## After
 
-See the "After" section below (filled in after step 3).
+Same scenes, same seeded states, production build at 375×812 (`node scripts/screens.mjs after`). New screens
+have no "before": [Show Chef](docs/ui-audit/after/32-show-chef.jpg), [Show Îngrijitor](docs/ui-audit/after/33-show-ingrijitor.jpg),
+[Show Profet](docs/ui-audit/after/34-show-profet.jpg), [Show bluffs](docs/ui-audit/after/35-show-bluffs.jpg),
+[vote list](docs/ui-audit/after/36-vote-list.jpg), [15 players at Large text](docs/ui-audit/after/37-grimoire-15-large-text.jpg),
+[day recap](docs/ui-audit/after/38-day-summary.jpg), [saved groups](docs/ui-audit/after/39-players-groups.jpg).
+
+| Screen | Before | After | Change |
+|--------|--------|-------|--------|
+| Home | [before](docs/ui-audit/before/01-home-empty.jpg) | [after](docs/ui-audit/after/01-home-empty.jpg) | Unchanged. |
+| Players | [before](docs/ui-audit/before/03-players.jpg) | [after](docs/ui-audit/after/03-players.jpg) | "Paste list" + "Use last players" quick buttons; drag handle is an icon. |
+| Roles | [before](docs/ui-audit/before/04-roles.jpg) | [after](docs/ui-audit/after/04-roles.jpg) | Role icons on every row. |
+| Grimoire, circle | [before](docs/ui-audit/before/08-grimoire-day-circle.jpg) | [after](docs/ui-audit/after/08-grimoire-day-circle.jpg) | One header (icons: recap, Day tools, Menu, Undo); one full-width "Start night 2" at the bottom; role icons. |
+| Grimoire, list | [before](docs/ui-audit/before/09-grimoire-day-list.jpg) | [after](docs/ui-audit/after/09-grimoire-day-list.jpg) | Same header/bar; list/circle moved to Menu. |
+| Grimoire, night | [before](docs/ui-audit/before/10-grimoire-night-circle.jpg) | [after](docs/ui-audit/after/10-grimoire-night-circle.jpg) | Night theme, same layout. |
+| Grimoire, 15 players | [before](docs/ui-audit/before/11-grimoire-15-circle.jpg) | [after](docs/ui-audit/after/11-grimoire-15-circle.jpg) | Icon replaces the truncated role name; full name in the sheet. |
+| Player sheet | [before](docs/ui-audit/before/13-player-sheet.jpg) | [after](docs/ui-audit/after/13-player-sheet.jpg) | Compact role row, full text behind "Role text"; actions start near the top of the sheet. |
+| Night: Impostori | [before](docs/ui-audit/before/14-night1-impostori.jpg) | [after](docs/ui-audit/after/14-night1-impostori.jpg) | Big answer card. |
+| Night: bluffs | [before](docs/ui-audit/before/15-night1-bluffs.jpg) | [after](docs/ui-audit/after/15-night1-bluffs.jpg) | 3 bluffs as a big answer with a Show button. |
+| Night: pick | [before](docs/ui-audit/before/16-night1-otravitor-pick.jpg) | [after](docs/ui-audit/after/16-night1-otravitor-pick.jpg) | Seat circle that mirrors the room; one tap records and moves on (toast with Undo). |
+| Night: Amețit info | [before](docs/ui-audit/before/17-night1-ingrijitor-ametit.jpg) | [after](docs/ui-audit/after/17-night1-ingrijitor-ametit.jpg) | False-info banner on top, big role answer, Change + Show. |
+| Night: Chef | [before](docs/ui-audit/before/18-night1-chef.jpg) | [after](docs/ui-audit/after/18-night1-chef.jpg) | Big number with −/+; Dim/Red behind the header button (8j). |
+| Night: Profet | [before](docs/ui-audit/before/20-night1-profet.jpg) | [after](docs/ui-audit/after/20-night1-profet.jpg) | DA/NU answer after two taps on the circle. |
+| Night: Bau-bau | [before](docs/ui-audit/before/23-night2-baubau.jpg) | [after](docs/ui-audit/after/23-night2-baubau.jpg) | "Dies tonight: Simona" is the biggest thing; overrides below. |
+| Dawn | [before](docs/ui-audit/before/25-night2-dawn.jpg) | [after](docs/ui-audit/after/25-night2-dawn.jpg) | "Since last time" card: deaths big, then Otrăvit / Protejat / role changes / voted out yesterday. |
+| Day | [before](docs/ui-audit/before/26-day.jpg) | [after](docs/ui-audit/after/26-day.jpg) | Stats: Alive · Votes needed · Next needs · On the block; one "New nomination" bar. |
+| Vote counter | [before](docs/ui-audit/before/27-vote-counter.jpg) | [after](docs/ui-audit/after/27-vote-counter.jpg) | One voter at a time: huge name, No / Up fill the bottom half, dots, running total vs needed. |
+| Win | [before](docs/ui-audit/before/28-win.jpg) | [after](docs/ui-audit/after/28-win.jpg) | Icons in the roles list. |
+| Roles reference | [before](docs/ui-audit/before/29-roles-reference.jpg) | [after](docs/ui-audit/after/29-roles-reference.jpg) | Icons. |
+
+Checks after the pass: `scripts/screens.mjs` now reports any visible tap target under 44px or text under 12px on
+each scene; the last run reports none. `tests/contrast.test.ts` covers the new Show-mode colours in both themes.
+One full game was played at 375px (paste names, deal, save group, night 1 with an auto-advanced pick, day 1 vote
+out by the step-through counter, night 2 kill, dawn card, day 2 vote out of the Bau-bau, Buni win, Home "Game over").
+It found one bug, fixed: vote results ("… → on the block") were listed as role changes on the dawn card.
+
+Not done from the audit: #15 (Roles setup rows still show type + team; the icons made them scannable enough, and
+the type text matters while dealing by hand).

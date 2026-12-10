@@ -1,5 +1,6 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
 import { create } from "zustand";
 import type { ActionResult } from "@/lib/game/actions";
 import type { GameState } from "@/lib/game/types";
@@ -38,7 +39,7 @@ export function Toaster() {
           }`}
         >
           <span className="min-w-0 flex-1 py-1.5">
-            {t.tone === "warn" && "⚠ "}
+            {t.tone === "warn" && <TriangleAlert aria-hidden className="mr-1 inline size-4 shrink-0 align-[-0.15em]" />}
             {t.text}
           </span>
           {t.undo && (

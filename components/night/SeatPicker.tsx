@@ -26,7 +26,7 @@ export function SeatPicker({
     <section>
       <div className="mb-1 flex items-center justify-between gap-2">
         <p className="text-xs font-black tracking-wider text-muted uppercase">{prompt}</p>
-        <button onClick={() => setList(!list)} className="min-h-11 shrink-0 px-2 text-sm font-bold text-good">
+        <button onClick={() => setList(!list)} className="min-h-11 min-w-11 shrink-0 px-2 text-sm font-bold text-good">
           {list ? "Circle" : "List"}
         </button>
       </div>
