@@ -59,6 +59,7 @@ export default function RevealPage() {
       step={4}
       title="Show roles"
       back={needsExtras ? "/setup/extras" : "/setup/roles"}
+      hideNav={!done}
       footer={
         done ? (
           <Button className="min-h-16 text-lg" onClick={start}>

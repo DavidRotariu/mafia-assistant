@@ -83,7 +83,14 @@ export function VoteCounter({
         })}
       </ol>
 
-      <Button onClick={onLock}>{n.locked ? `Lock again (${n.voters.length})` : `Lock vote (${n.voters.length})`}</Button>
+      {/* Pinned to the sheet's bottom so it's reachable without scrolling past every voter. Sticky stops at the
+          sheet's bottom padding, so the negative offset and margin move the bar over that padding (it then
+          covers the safe area itself), keeping list rows from showing underneath. */}
+      <div className="sticky -bottom-[max(env(safe-area-inset-bottom),1rem)] -mb-[max(env(safe-area-inset-bottom),1rem)] bg-paper pt-2 pb-[max(env(safe-area-inset-bottom),1rem)]">
+        <Button onClick={onLock}>
+          {n.locked ? `Lock again (${n.voters.length})` : `Lock vote (${n.voters.length})`}
+        </Button>
+      </div>
     </div>
   );
 }

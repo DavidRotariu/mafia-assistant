@@ -68,7 +68,7 @@ export default function GamePage() {
     </div>
   );
 
-  const headerBtn = `min-h-11 min-w-11 rounded-lg px-2 text-sm font-bold text-good disabled:opacity-30`;
+  const headerBtn = `min-h-11 min-w-11 rounded-lg px-1.5 min-[360px]:px-2 text-sm font-bold text-good disabled:opacity-30`;
 
   return (
     <div className="mx-auto flex h-dvh max-w-md flex-col">
@@ -80,8 +80,9 @@ export default function GamePage() {
         <Link href="/" aria-label="Home" className="grid size-11 place-items-center text-3xl leading-none opacity-70">
           ‹
         </Link>
-        <h1 className="min-w-0 flex-1 truncate font-display text-2xl font-black">
-          {night ? "☾ " : "☀ "}
+        <h1 className="min-w-0 flex-1 truncate font-display text-xl font-black min-[360px]:text-2xl">
+          {/* Under 360px the header buttons leave no room for the glyph; the night theme already shows the phase. */}
+          <span className="max-[359px]:hidden">{night ? "☾ " : "☀ "}</span>
           {phaseLabel(phase)}
         </h1>
         <button className={headerBtn} onClick={() => setSheet("menu")}>
@@ -102,7 +103,7 @@ export default function GamePage() {
             if (undone) toast(`Undid: ${undone}`);
           }}
         >
-          ↶ Undo
+          ↶<span className="max-[359px]:hidden"> Undo</span>
         </button>
       </header>
 

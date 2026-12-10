@@ -62,7 +62,7 @@ export function Circle({
                   </span>
                 )}
                 {!blur && thinks && !compact && (
-                  <span className="w-full truncate text-center text-xs text-muted">crede: {thinks}</span>
+                  <span className="w-full truncate text-center text-xs text-muted">thinks: {thinks}</span>
                 )}
                 {!blur && compact && p.reminders.length > 0 && (
                   <span

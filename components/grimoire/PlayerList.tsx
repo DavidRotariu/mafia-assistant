@@ -24,7 +24,7 @@ export function PlayerList({ players, blur, onTap }: { players: Player[]; blur: 
                 {!blur && role && (
                   <span className={`block truncate font-display font-bold ${teamText(p)}`}>
                     {role.name}
-                    {thinks && <span className="font-sans text-sm font-normal text-muted"> · crede: {thinks}</span>}
+                    {thinks && <span className="font-sans text-sm font-normal text-muted"> · thinks: {thinks}</span>}
                   </span>
                 )}
               </span>
