@@ -36,7 +36,7 @@ export function LogList({ log }: { log: LogEntry[] }) {
             key={f}
             onClick={() => setFilter(f)}
             aria-pressed={filter === f}
-            className={`min-h-11 rounded-full px-3 text-sm font-bold ${filter === f ? "bg-dark text-card" : "border border-line bg-card"}`}
+            className={`min-h-11 min-w-11 rounded-full px-3 text-sm font-bold ${filter === f ? "bg-dark text-card" : "border border-line bg-card"}`}
           >
             {FILTERS[f].label}
           </button>

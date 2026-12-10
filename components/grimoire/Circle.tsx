@@ -39,9 +39,9 @@ export function Circle({
                 key={p.id}
                 onClick={() => onTap(p.id)}
                 style={{ left: points[i].x - w / 2, top: points[i].y - h / 2, width: w, height: h, fontSize }}
-                className={`absolute flex flex-col items-center justify-center overflow-visible rounded-xl border-2 bg-card px-1 leading-tight shadow-sm ${
+                className={`absolute flex flex-col items-center justify-center overflow-visible rounded-xl border-2 px-1 leading-tight shadow-sm ${
                   blur || !role ? "border-line" : teamBorder(p)
-                } ${p.alive ? "" : "bg-line/60"}`}
+                } ${p.alive ? "bg-card" : "bg-[color-mix(in_oklab,var(--color-line)_40%,var(--color-card))]"}`}
               >
                 <span className="absolute -top-2 -left-2 grid size-5 place-items-center rounded-full bg-paper text-xs font-black text-muted ring-1 ring-line">
                   {p.seat + 1}
@@ -56,7 +56,11 @@ export function Circle({
                 </span>
                 {!blur && role && (
                   <span
-                    className={`w-full truncate text-center font-display font-bold ${teamText(p)} ${p.alive ? "" : "opacity-60"}`}
+                    // Small tokens: the role line uses the padding too, with tight letters, so similar names
+                    // (Martor/Martir) still read in full.
+                    className={`truncate text-center font-display font-bold ${teamText(p)} ${
+                      compact ? "-mx-1 w-[calc(100%+0.5rem)] tracking-tight" : "w-full"
+                    }`}
                   >
                     {role.name}
                   </span>

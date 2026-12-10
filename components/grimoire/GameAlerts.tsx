@@ -38,9 +38,9 @@ export function GameAlerts() {
             {game.players.map((p) => {
               const role = p.roleId ? ROLES_BY_ID[p.roleId] : undefined;
               return (
-                <li key={p.id} className={`flex min-h-11 items-center gap-2 px-3 py-1.5 ${p.alive ? "" : "opacity-60"}`}>
+                <li key={p.id} className="flex min-h-11 items-center gap-2 px-3 py-1.5">
                   <span className="w-5 text-sm font-black text-muted">{p.seat + 1}</span>
-                  <span className="min-w-0 flex-1 truncate font-bold">
+                  <span className={`min-w-0 flex-1 truncate font-bold ${p.alive ? "" : "text-muted"}`}>
                     {!p.alive && "☠ "}
                     {p.name}
                   </span>

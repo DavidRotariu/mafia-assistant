@@ -245,7 +245,9 @@ export default function DayPage() {
                 onTap={(targetId) => {
                   const outcome = shotOutcome(game, shooter.id, targetId);
                   run((g) => vanatorShoot(g, shooter.id, targetId));
-                  setSheet({ kind: "shoot", result: { targetId, outcome } });
+                  // A winning shot: close the sheet so the win screen isn't left under it (it gives the reason).
+                  if (useGameStore.getState().game?.pendingWin) setSheet(null);
+                  else setSheet({ kind: "shoot", result: { targetId, outcome } });
                 }}
               />
             </>

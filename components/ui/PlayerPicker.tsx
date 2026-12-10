@@ -22,8 +22,8 @@ export function PlayerPicker({
               onClick={() => onTap(p.id)}
               aria-pressed={on}
               className={`flex min-h-12 w-full items-center gap-1.5 rounded-lg border px-2 text-left text-sm font-bold ${
-                on ? "border-dark bg-dark text-card" : "border-line bg-card"
-              } ${p.alive ? "" : "opacity-50"}`}
+                on ? "border-dark bg-dark text-card" : p.alive ? "border-line bg-card" : "border-dashed border-line bg-card text-muted"
+              }`}
             >
               <span className={`text-xs ${on ? "text-card/70" : "text-muted"}`}>{p.seat + 1}</span>
               <span className={`min-w-0 flex-1 truncate ${p.alive ? "" : "line-through"}`}>{p.name}</span>

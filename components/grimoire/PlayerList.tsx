@@ -12,7 +12,7 @@ export function PlayerList({ players, blur, onTap }: { players: Player[]; blur: 
             <button
               onClick={() => onTap(p.id)}
               className={`flex min-h-14 w-full items-center gap-3 rounded-lg border border-l-5 border-line px-3 py-2 text-left ${bar} ${
-                p.alive ? "bg-card" : "bg-line/50"
+                p.alive ? "bg-card" : "bg-[color-mix(in_oklab,var(--color-line)_40%,var(--color-card))]"
               }`}
             >
               <span className="w-5 shrink-0 text-center text-sm font-black text-muted">{p.seat + 1}</span>
