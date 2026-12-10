@@ -1,3 +1,4 @@
+import { Moon } from "lucide-react";
 import type { Player } from "@/lib/game/types";
 
 /** Compact grid of players in seat order. Dead players stay tappable (the Narrator decides). */
@@ -27,7 +28,7 @@ export function PlayerPicker({
             >
               <span className={`text-xs ${on ? "text-card/70" : "text-muted"}`}>{p.seat + 1}</span>
               <span className={`min-w-0 flex-1 truncate ${p.alive ? "" : "line-through"}`}>{p.name}</span>
-              {awake.includes(p.id) && <span title="Awake now">☾</span>}
+              {awake.includes(p.id) && <Moon aria-label="Awake now" className="size-4 shrink-0" />}
             </button>
           </li>
         );

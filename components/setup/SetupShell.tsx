@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronLeft, Undo2 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { toast } from "@/components/ui/Toast";
@@ -42,8 +43,8 @@ export function SetupShell({
         {hideNav ? (
           <span className="size-11" />
         ) : (
-          <Link href={back} aria-label="Back" className="grid size-11 place-items-center text-3xl leading-none text-muted">
-            ‹
+          <Link href={back} aria-label="Back" className="grid size-11 place-items-center text-muted">
+            <ChevronLeft aria-hidden className="size-6" />
           </Link>
         )}
         <div className="min-w-0 flex-1 py-2">
@@ -59,7 +60,8 @@ export function SetupShell({
             disabled={!history.length}
             className="min-h-11 px-3 font-bold text-good disabled:opacity-30"
           >
-            ↶ Undo
+            <Undo2 aria-hidden className="mr-1 inline size-4 align-[-0.15em]" />
+            Undo
           </button>
         )}
       </header>

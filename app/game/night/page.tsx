@@ -248,7 +248,7 @@ function StepBody({
 
   // The big answer for steps without a "Show" value: who was picked, or the Bau-bau's outcome.
   const result = k
-    ? { label: "Bau-bau", value: k.killed ? `☠ ${name(k.killed)}` : "No one dies" }
+    ? { label: k.killed ? "Dies tonight" : "Bau-bau", value: k.killed ? name(k.killed) : "No one dies" }
     : !step.show && step.input === "pick1" && targets.length
       ? { label: PICK_LABEL[step.roleId ?? ""] ?? "Picked", value: targets.map(name).join(", ") }
       : step.id === "info-impostori"

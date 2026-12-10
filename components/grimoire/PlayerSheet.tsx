@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight, Skull } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { RoleCard } from "@/components/ui/RoleCard";
@@ -33,7 +34,11 @@ export function PlayerSheet({ playerId, onClose }: { playerId: string | null; on
         p ? (
           <>
             <span className="text-muted">{p.seat + 1}.</span> {p.name}
-            {!p.alive && <span className="ml-2 font-sans text-sm font-bold text-muted">☠ dead</span>}
+            {!p.alive && (
+              <span className="ml-2 inline-flex items-center gap-1 font-sans text-sm font-bold text-muted">
+                <Skull aria-hidden className="size-4" /> dead
+              </span>
+            )}
           </>
         ) : (
           ""
@@ -108,7 +113,21 @@ function Body({ game, playerId, onClose }: { game: GameState; playerId: string; 
 
   return (
     <div className="space-y-4">
-      {role ? <RoleCard role={role} /> : <p className="text-muted">No role assigned.</p>}
+      {role ? (
+        <div>
+          <RoleCard role={role} size="compact" />
+          {/* Actions come first; the full sheet text is one tap away. */}
+          <details className="group">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center text-sm font-bold text-muted [&::-webkit-details-marker]:hidden">
+              <ChevronRight aria-hidden className="mr-1 size-4 transition-transform group-open:rotate-90" />
+              Role text
+            </summary>
+            <p className="text-[15px] leading-snug">{role.power}</p>
+          </details>
+        </div>
+      ) : (
+        <p className="text-muted">No role assigned.</p>
+      )}
       {thinks && (
         <p className="rounded-lg bg-good-tint px-3 py-2 text-sm">
           Thinks they are <b className="font-display text-good">{thinks}</b>
@@ -177,7 +196,8 @@ function Body({ game, playerId, onClose }: { game: GameState; playerId: string; 
 function BackLink({ onClick }: { onClick: () => void }) {
   return (
     <button onClick={onClick} className="mb-3 min-h-11 font-bold text-good">
-      ‹ Back
+      <ChevronLeft aria-hidden className="mr-0.5 inline size-4 align-[-0.15em]" />
+      Back
     </button>
   );
 }

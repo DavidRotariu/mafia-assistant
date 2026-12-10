@@ -1,5 +1,6 @@
 "use client";
 
+import { Skull, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { TeamBadge } from "@/components/ui/TeamBadge";
@@ -41,7 +42,7 @@ export function GameAlerts() {
                 <li key={p.id} className="flex min-h-11 items-center gap-2 px-3 py-1.5">
                   <span className="w-5 text-sm font-black text-muted">{p.seat + 1}</span>
                   <span className={`min-w-0 flex-1 truncate font-bold ${p.alive ? "" : "text-muted"}`}>
-                    {!p.alive && "☠ "}
+                    {!p.alive && <Skull aria-label="Dead" className="mr-1 inline size-4 align-[-0.15em]" />}
                     {p.name}
                   </span>
                   <span className={`font-display font-bold ${role?.team === "evil" ? "text-evil" : "text-good"}`}>
@@ -83,7 +84,7 @@ export function GameAlerts() {
                     if (u) toast(`Undid: ${u}`);
                   }}
                 >
-                  ↶ Undo
+                  <Undo2 aria-hidden className="mr-1 inline size-4 align-[-0.15em]" /> Undo
                 </Button>
               </div>
             </>

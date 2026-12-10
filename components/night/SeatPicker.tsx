@@ -1,3 +1,4 @@
+import { Moon } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { circleLayout } from "@/components/grimoire/layout";
 import { PlayerPicker } from "@/components/ui/PlayerPicker";
@@ -81,7 +82,7 @@ function SeatCircle({
             >
               <span className={`text-xs ${on ? "text-card" : "text-muted"}`}>
                 {p.seat + 1}
-                {awake.includes(p.id) && " ☾"}
+                {awake.includes(p.id) && <Moon aria-label="Awake now" className="ml-0.5 inline size-3 align-[-0.1em]" />}
               </span>
               <span className={`w-full truncate text-center ${p.alive ? "" : "line-through"}`}>{p.name}</span>
             </button>

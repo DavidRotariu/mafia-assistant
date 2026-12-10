@@ -1,6 +1,6 @@
 "use client";
 
-import { Crosshair, Sun } from "lucide-react";
+import { ChevronLeft, Crosshair, Gavel, Sun } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -101,18 +101,13 @@ export default function DayPage() {
             <span className="text-sm text-muted">/{players.length}</span>
           </Stat>
           <Stat label="Votes needed">{votesNeeded(game)}</Stat>
-          <Stat label="Highest">{info.highest || "–"}</Stat>
+          <Stat label="Next needs">{info.nextNeeds}</Stat>
           <Stat label="On the block">
             <span className={`block truncate text-base ${info.onBlock ? "text-evil" : "text-muted"}`}>
               {info.onBlock ? name(info.onBlock) : "nobody"}
             </span>
           </Stat>
         </section>
-        {info.highest > 0 && (
-          <p className="mb-3 text-center text-sm text-muted">
-            The next nominee needs <b className="text-ink">{info.nextNeeds}</b> votes to go on the block.
-          </p>
-        )}
 
         {game.dayOver && (
           <p className="mb-3 rounded-lg bg-evil px-3 py-2 font-bold text-on-fill">
@@ -121,7 +116,11 @@ export default function DayPage() {
         )}
 
         {nominations.length === 0 ? (
-          <p className="py-8 text-center text-muted">No nominations yet today.</p>
+          <div className="flex flex-col items-center gap-2 py-10 text-center text-muted">
+            <Gavel aria-hidden className="size-10 opacity-60" />
+            <p className="font-bold">No nominations yet today</p>
+            <p className="text-sm">Tap New nomination when someone nominates.</p>
+          </div>
         ) : (
           <ol className="space-y-2">
             {nominations.map((n, i) => (
@@ -156,7 +155,8 @@ export default function DayPage() {
           <>
             {sheet.nominator && (
               <button className="mb-3 min-h-11 font-bold text-good" onClick={() => setSheet({ kind: "nominate", nominator: null })}>
-                ‹ Change nominator
+                <ChevronLeft aria-hidden className="mr-0.5 inline size-4 align-[-0.15em]" />
+                Change nominator
               </button>
             )}
             <PlayerPicker

@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -13,7 +14,8 @@ export function PageHeader({ title, children }: { title: string; children?: Reac
           onClick={() => (history.length > 1 ? router.back() : router.push("/"))}
           className="min-h-11 rounded-lg px-3 text-sm font-bold text-good"
         >
-          ‹ Back
+          <ChevronLeft aria-hidden className="mr-0.5 inline size-4 align-[-0.15em]" />
+          Back
         </button>
         <h1 className="min-w-0 flex-1 truncate font-display text-2xl font-black">{title}</h1>
       </div>

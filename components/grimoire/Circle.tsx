@@ -1,3 +1,4 @@
+import { Skull } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { RoleIcon } from "@/components/ui/RoleIcon";
 import type { Player } from "@/lib/game/types";
@@ -48,12 +49,12 @@ export function Circle({
                   blur || !role ? "border-line" : teamBorder(p)
                 } ${p.alive ? "bg-card" : "bg-[color-mix(in_oklab,var(--color-line)_40%,var(--color-card))]"}`}
               >
-                <span className="absolute -top-2 -left-2 grid size-5 place-items-center rounded-full bg-paper text-xs font-black text-muted ring-1 ring-line">
+                <span className="absolute -top-2 -left-2 grid size-[20px] place-items-center rounded-full bg-paper text-[12px] font-black text-muted ring-1 ring-line">
                   {p.seat + 1}
                 </span>
                 {!p.alive && (
-                  <span aria-label="Dead" className="absolute -top-2 -right-2 text-[15px] leading-none">
-                    ☠
+                  <span aria-label="Dead" className="absolute -top-2 -right-2 grid size-[20px] place-items-center rounded-full bg-dark text-card">
+                    <Skull aria-hidden className="size-[13px]" strokeWidth={2.5} />
                   </span>
                 )}
                 <span className={`w-full truncate text-center font-bold ${p.alive ? "" : "text-muted line-through"}`}>

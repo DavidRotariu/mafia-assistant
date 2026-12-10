@@ -1,4 +1,4 @@
-import { Hand } from "lucide-react";
+import { Hand, Skull } from "lucide-react";
 import { useState } from "react";
 import { DeadVoteDot } from "@/components/grimoire/bits";
 import { Button } from "@/components/ui/Button";
@@ -16,7 +16,7 @@ const buzz = () => {
 };
 
 /**
- * Counts one voter at a time in voting order: their name huge, "No" / "✋ Up" filling the bottom, progress dots
+ * Counts one voter at a time in voting order: their name huge, "No" / "Up" filling the bottom, progress dots
  * (tap one to go back). "List" switches to every voter at once.
  */
 export function VoteCounter({
@@ -179,7 +179,8 @@ export function VoteCounter({
             </p>
             {!voter.alive && (
               <p className={`text-sm font-bold ${voter.deadVoteUsed && !up(voter.id) ? "text-evil" : "text-muted"}`}>
-                ☠ Dead: {voter.deadVoteUsed && !up(voter.id) ? "dead vote used" : "dead vote available"}
+                <Skull aria-hidden className="mr-1 inline size-4 align-[-0.15em]" />
+                Dead: {voter.deadVoteUsed && !up(voter.id) ? "dead vote used" : "dead vote available"}
               </p>
             )}
             {sclavMaster && (

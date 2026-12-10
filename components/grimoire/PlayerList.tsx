@@ -1,3 +1,4 @@
+import { Skull } from "lucide-react";
 import type { Player } from "@/lib/game/types";
 import { RoleIcon } from "@/components/ui/RoleIcon";
 import { DeadVoteDot, MarkerChips, roleInfo, teamText } from "./bits";
@@ -19,7 +20,7 @@ export function PlayerList({ players, blur, onTap }: { players: Player[]; blur: 
               <span className="w-5 shrink-0 text-center text-sm font-black text-muted">{p.seat + 1}</span>
               <span className="min-w-0 flex-1">
                 <span className={`block truncate font-bold ${p.alive ? "" : "text-muted line-through"}`}>
-                  {!p.alive && <span aria-label="Dead">☠ </span>}
+                  {!p.alive && <Skull aria-label="Dead" className="mr-1 inline size-4 align-[-0.15em]" />}
                   {p.name}
                 </span>
                 {!blur && role && (
