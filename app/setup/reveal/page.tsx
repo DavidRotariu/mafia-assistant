@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { SetupShell } from "@/components/setup/SetupShell";
 import { Button } from "@/components/ui/Button";
+import { Sheet } from "@/components/ui/Sheet";
+import { toast } from "@/components/ui/Toast";
 import { RoleCard } from "@/components/ui/RoleCard";
 import { ROLES_BY_ID } from "@/lib/data/roles";
 import { startFirstNight } from "@/lib/game/setup";
@@ -11,7 +13,9 @@ import { useGameStore } from "@/store/game";
 
 export default function RevealPage() {
   const router = useRouter();
-  const { game, apply } = useGameStore();
+  const { game, apply, groups, saveGroup } = useGameStore();
+  const [naming, setNaming] = useState(false);
+  const [groupName, setGroupName] = useState("");
   // Reveal progress is local on purpose: it isn't game state and shouldn't be undoable.
   const [index, setIndex] = useState(0);
   const [shown, setShown] = useState(false);
@@ -19,6 +23,7 @@ export default function RevealPage() {
   const players = game?.players ?? [];
   const player = players[index];
   const done = index >= players.length;
+  const saved = groups.find((g) => g.names.join("\n") === players.map((p) => p.name).join("\n"));
   const needsExtras = players.some((p) => p.roleId === "ametit" || p.roleId === "profet");
   // The Amețit sees their fake Cetățean card.
   const cardId = player?.roleId === "ametit" ? player.shownRoleId : player?.roleId;
@@ -87,6 +92,39 @@ export default function RevealPage() {
                 Show roles again from the start
               </button>
             )}
+            {saved ? (
+              <p className="mt-4 text-sm text-muted">Saved as the group &ldquo;{saved.name}&rdquo;.</p>
+            ) : (
+              <button className="mt-4 min-h-11 font-bold text-good underline" onClick={() => setNaming(true)}>
+                Save these players as a group
+              </button>
+            )}
+            <Sheet open={naming} onClose={() => setNaming(false)} title="Save as group">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const name = groupName.trim();
+                  if (!name) return;
+                  saveGroup(name, players.map((p) => p.name));
+                  toast(`Saved the group "${name}"`);
+                  setNaming(false);
+                }}
+                className="space-y-3"
+              >
+                <input
+                  autoFocus
+                  value={groupName}
+                  onChange={(e) => setGroupName(e.target.value)}
+                  placeholder="e.g. Friday group"
+                  aria-label="Group name"
+                  className="min-h-12 w-full rounded-lg border border-line bg-card px-3 text-base outline-none focus:border-good"
+                />
+                <p className="text-sm text-muted">{players.map((p) => p.name).join(", ")}</p>
+                <Button type="submit" disabled={!groupName.trim()}>
+                  Save group
+                </Button>
+              </form>
+            </Sheet>
           </>
         ) : (
           <>

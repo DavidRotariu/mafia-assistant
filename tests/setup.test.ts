@@ -197,3 +197,20 @@ describe("startFirstNight", () => {
     expect(g.log).toEqual([{ at: "2026-01-01T20:00:00.000Z", phase: "Setup", text: "Night 1 started" }]);
   });
 });
+
+describe("parseNames", () => {
+  it("splits a WhatsApp list by lines or commas, dropping numbering, bullets and emoji", async () => {
+    const { parseNames } = await import("@/lib/game/setup");
+    expect(parseNames("1. Ana 🎉\n2) Vlad\n- Ioana\n• Rebeca\n\n  Dani  \n10. Sara")).toEqual([
+      "Ana",
+      "Vlad",
+      "Ioana",
+      "Rebeca",
+      "Dani",
+      "Sara",
+    ]);
+    expect(parseNames("Ana, Vlad,Ioana , 👍🏽 Edi")).toEqual(["Ana", "Vlad", "Ioana", "Edi"]);
+    expect(parseNames("Maria-Elena\nAna Maria")).toEqual(["Maria-Elena", "Ana Maria"]);
+    expect(parseNames(" \n,\n")).toEqual([]);
+  });
+});

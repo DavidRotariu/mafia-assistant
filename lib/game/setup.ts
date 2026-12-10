@@ -221,3 +221,20 @@ export function startFirstNight(state: GameState, now: Date = new Date()): GameS
     log: [...state.log, { at: now.toISOString(), phase: "Setup", text: "Night 1 started" }],
   };
 }
+
+/**
+ * Names from pasted text (e.g. a WhatsApp message): one per line or comma-separated, without emoji, bullets or
+ * numbering ("1.", "2)", "-", "•").
+ */
+export function parseNames(text: string): string[] {
+  return text
+    .split(/[\n,;]+/)
+    .map((line) =>
+      line
+        .replace(/[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\u{FE0F}\u{200D}]/gu, "")
+        .replace(/^\s*(?:\d+\s*[.)\-:]|[-–—•*·>])\s*/u, "")
+        .replace(/\s+/g, " ")
+        .trim(),
+    )
+    .filter(Boolean);
+}

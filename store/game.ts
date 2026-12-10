@@ -50,6 +50,11 @@ interface Store {
   history: GameState[];
   /** Names from the previous game's player list; survives resetGame. */
   lastNames: string[];
+  /** Saved player groups (seat order), loaded with one tap on the Players screen. */
+  groups: { name: string; names: string[] }[];
+  /** Save (or replace, by name) a group. */
+  saveGroup: (name: string, names: string[]) => void;
+  deleteGroup: (name: string) => void;
   /** Grimoire privacy blur (hide roles and markers). UI state: saved, but not undoable. */
   blur: boolean;
   /** Keep the screen on during a game (Menu toggle). */
@@ -87,6 +92,7 @@ export const useGameStore = create<Store>()(
       game: null,
       history: [],
       lastNames: [],
+      groups: [],
       blur: false,
       wakeLock: true,
       dim: 0,
@@ -110,6 +116,8 @@ export const useGameStore = create<Store>()(
         return game && game.log.length > target.log.length ? game.log[target.log.length].text : "last change";
       },
       setLastNames: (lastNames) => set({ lastNames }),
+      saveGroup: (name, names) => set((s) => ({ groups: [...s.groups.filter((g) => g.name !== name), { name, names }] })),
+      deleteGroup: (name) => set((s) => ({ groups: s.groups.filter((g) => g.name !== name) })),
       toggleBlur: () => set((s) => ({ blur: !s.blur })),
       setPrefs: (p) => set(p),
       apply: (fn) =>

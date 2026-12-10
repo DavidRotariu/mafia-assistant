@@ -11,18 +11,22 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { ClipboardPaste, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, type SubmitEvent } from "react";
+import { useState, type ReactNode, type SubmitEvent } from "react";
 import { SetupShell } from "@/components/setup/SetupShell";
 import { Button } from "@/components/ui/Button";
+import { ConfirmSheet, Sheet } from "@/components/ui/Sheet";
 import { MAX_PLAYERS, MIN_PLAYERS } from "@/lib/data/counts";
-import { createPlayers, renumber, reorderSeats } from "@/lib/game/setup";
+import { createPlayers, parseNames, renumber, reorderSeats } from "@/lib/game/setup";
 import type { Player } from "@/lib/game/types";
 import { useGameStore } from "@/store/game";
 
 export default function PlayersPage() {
   const router = useRouter();
-  const { game, apply, lastNames, setLastNames } = useGameStore();
+  const { game, apply, lastNames, setLastNames, groups, deleteGroup } = useGameStore();
+  const [pasting, setPasting] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const players = game?.players ?? [];
   const n = players.length;
   const [name, setName] = useState("");
@@ -99,10 +103,41 @@ export default function PlayersPage() {
         </Button>
       </form>
 
-      {n === 0 && lastNames.length > 0 && (
-        <Button variant="secondary" className="mb-4" onClick={() => setPlayers(() => createPlayers(lastNames))}>
-          Use last players ({lastNames.length})
-        </Button>
+      <div className="mb-4 flex flex-wrap gap-2">
+        <QuickButton onClick={() => setPasting(true)}>
+          <ClipboardPaste aria-hidden className="size-4" /> Paste list
+        </QuickButton>
+        {n === 0 && lastNames.length > 0 && (
+          <QuickButton onClick={() => setPlayers(() => createPlayers(lastNames))}>
+            Use last players ({lastNames.length})
+          </QuickButton>
+        )}
+      </div>
+
+      {groups.length > 0 && (
+        <section className="mb-4">
+          <h2 className="mb-1 text-xs font-black tracking-wider text-muted uppercase">Saved groups</h2>
+          <ul className="flex flex-wrap gap-2">
+            {groups.map((g) => (
+              <li key={g.name} className="flex items-center rounded-full border border-line bg-card">
+                <button
+                  onClick={() => setPlayers(() => createPlayers(g.names))}
+                  className="flex min-h-11 items-center gap-1.5 pr-1 pl-4 font-bold"
+                >
+                  <Users aria-hidden className="size-4 text-good" />
+                  {g.name} <span className="font-normal text-muted">· {g.names.length}</span>
+                </button>
+                <button
+                  onClick={() => setDeleting(g.name)}
+                  aria-label={`Delete group ${g.name}`}
+                  className="grid size-11 place-items-center text-muted"
+                >
+                  <X aria-hidden className="size-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
@@ -119,6 +154,26 @@ export default function PlayersPage() {
           </ol>
         </SortableContext>
       </DndContext>
+
+      <ConfirmSheet
+        open={!!deleting}
+        onClose={() => setDeleting(null)}
+        title={`Delete the group "${deleting ?? ""}"?`}
+        confirmLabel="Delete group"
+        danger
+        onConfirm={() => deleting && deleteGroup(deleting)}
+      >
+        <p>The players in this game stay as they are.</p>
+      </ConfirmSheet>
+
+      <PasteSheet
+        open={pasting}
+        onClose={() => setPasting(false)}
+        onAdd={(names) => {
+          setPlayers((ps) => renumber([...ps, ...createPlayers(names)]));
+          setPasting(false);
+        }}
+      />
 
       {n > 15 && n <= MAX_PLAYERS && (
         <p className="mt-4 text-sm text-muted">
@@ -171,5 +226,52 @@ function Row({ player, onRename, onRemove }: { player: Player; onRename: (v: str
         ×
       </button>
     </li>
+  );
+}
+
+function QuickButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button onClick={onClick} className="flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-card px-4 text-sm font-bold">
+      {children}
+    </button>
+  );
+}
+
+/** Paste a list (e.g. from WhatsApp): one name per line or comma-separated. Prefilled from the clipboard if allowed. */
+function PasteSheet({ open, onClose, onAdd }: { open: boolean; onClose: () => void; onAdd: (names: string[]) => void }) {
+  const [text, setText] = useState("");
+  const names = parseNames(text);
+  return (
+    <Sheet open={open} onClose={onClose} title="Paste a list of names">
+      <textarea
+        autoFocus
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onFocus={async () => {
+          if (text) return;
+          try {
+            setText((await navigator.clipboard.readText()) ?? "");
+          } catch {
+            // No clipboard access (http, or refused): the Narrator pastes by hand.
+          }
+        }}
+        rows={6}
+        placeholder={"1. Ana\n2. Vlad\n3. Ioana"}
+        aria-label="Names"
+        className="w-full rounded-lg border border-line bg-card p-3 text-base outline-none focus:border-good"
+      />
+      <p className="mt-2 mb-3 text-sm text-muted">
+        {names.length ? `${names.length}: ${names.join(", ")}` : "One name per line, or separated by commas."}
+      </p>
+      <Button
+        disabled={!names.length}
+        onClick={() => {
+          onAdd(names);
+          setText("");
+        }}
+      >
+        Add {names.length || ""} player{names.length === 1 ? "" : "s"}
+      </Button>
+    </Sheet>
   );
 }
