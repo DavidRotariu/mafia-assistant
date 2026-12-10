@@ -10,7 +10,6 @@ const SET = process.argv[2] ?? "after";
 const ONLY = process.argv[3]; // optional: only scenes whose name contains this
 const BASE = process.env.BASE ?? "http://localhost:4173";
 const OUT = new URL(`../docs/ui-audit/${SET}/`, import.meta.url);
-mkdirSync(OUT, { recursive: true });
 const BROWSERS = [
   "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
@@ -165,8 +164,16 @@ const scenes = [
     extra: { groups: [{ name: "Friday group", names: NAMES9 }, { name: "Family", names: NAMES9.slice(0, 6) }] } },
 ];
 
+// `node scripts/screens.mjs dump <scene>`: print that scene's saved store (paste into localStorage to play from it).
+if (SET === "dump") {
+  const s = scenes.find((x) => x.name.includes(ONLY));
+  console.log(save(s.state, s.extra));
+  process.exit(0);
+}
+
 // ---------- browser ----------
 
+mkdirSync(OUT, { recursive: true });
 const exe = BROWSERS.find(existsSync);
 if (!exe) throw new Error("No Edge/Chrome found");
 const port = 9333;

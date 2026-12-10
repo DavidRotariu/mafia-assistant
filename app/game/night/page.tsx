@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { GameAlerts } from "@/components/grimoire/GameAlerts";
+import { SeatPicker } from "@/components/night/SeatPicker";
 import { AnswerCard } from "@/components/night/Show";
-import { PlayerPicker } from "@/components/ui/PlayerPicker";
 import { Button } from "@/components/ui/Button";
-import { toast } from "@/components/ui/Toast";
+import { actionToast, toast } from "@/components/ui/Toast";
 import { ROLES_BY_ID } from "@/lib/data/roles";
 import { nextPhase, type ActionResult } from "@/lib/game/actions";
 import {
@@ -23,7 +23,7 @@ import {
   setNightStep,
   type NightStep,
 } from "@/lib/game/night";
-import type { GameState } from "@/lib/game/types";
+import type { GameState, Player } from "@/lib/game/types";
 import { useGameStore, useMounted } from "@/store/game";
 
 export default function NightPage() {
@@ -33,6 +33,9 @@ export default function NightPage() {
   // Profet: the first of the two picks, before both are chosen.
   const [half, setHalf] = useState<string | null>(null);
   const [redirect, setRedirect] = useState(false);
+  // Pending auto-advance after a pick; cancelled by any other navigation or by the toast's Undo.
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   if (!mounted) return null;
   if (!game || game.phase.kind !== "night")
@@ -51,6 +54,7 @@ export default function NightPage() {
   const step: NightStep | undefined = steps[index];
   const run = (fn: (g: GameState) => ActionResult) => act(fn).forEach((w) => toast(w, "warn"));
   const go = (to: number) => {
+    clearTimeout(timer.current);
     // Leaving the bluffs step saves the shown suggestion if the Narrator didn't change it.
     if (step?.input === "bluffs" && !game.bluffs)
       apply((g) => setBluffs(g, randomBluffsFromAnswer(step)));
@@ -60,6 +64,18 @@ export default function NightPage() {
   };
   const name = (id: string) => game.players.find((p) => p.id === id)?.name ?? "?";
   const wake = step ? step.playerIds.map(name).join(", ") : "";
+
+  /** Record a pick. A step that only needed it (no answer to show, nothing to decide) moves on by itself. */
+  const pick = (stepId: string, targets: string[]) => {
+    clearTimeout(timer.current);
+    const mark = useGameStore.getState().history.length;
+    const warnings = act((g) => nightPick(g, stepId, targets));
+    warnings.forEach((w) => toast(w, "warn"));
+    const after = buildNightSteps(useGameStore.getState().game!).find((x) => x.id === stepId);
+    if (!after || warnings.length || !autoAdvances(after)) return;
+    actionToast(pickSummary(after, targets, game.players), mark);
+    timer.current = setTimeout(() => go(index + 1), 400);
+  };
 
   return (
     <div className="mx-auto flex h-dvh max-w-md flex-col bg-paper text-ink">
@@ -124,6 +140,7 @@ export default function NightPage() {
             redirect={redirect}
             setRedirect={setRedirect}
             run={run}
+            pick={pick}
             onSpion={() => {
               if (blur) toggleBlur();
               router.push("/game");
@@ -171,6 +188,22 @@ function randomBluffsFromAnswer(step: NightStep): string[] {
     .map((r) => r.id);
 }
 
+/** Nothing left to see or decide once the pick is made: no answer to show, no warning, a plain Bau-bau outcome. */
+function autoAdvances(step: NightStep): boolean {
+  if (step.show || step.warnings.length) return false;
+  if (step.kill) return !step.kill.bauBauPoisoned && ["kill", "protected", "soldat"].includes(step.kill.outcome);
+  return step.input === "pick1";
+}
+
+const PICK_LABEL: Record<string, string> = { otravitor: "Otrăvit", doctor: "Protejat", sclav: "Stăpân" };
+
+/** "Otrăvit: Vlad", or the Bau-bau's outcome. */
+function pickSummary(step: NightStep, targets: string[], players: Player[]): string {
+  const names = targets.map((id) => players.find((p) => p.id === id)?.name ?? "?").join(", ");
+  if (step.kill) return step.suggestion?.answer ?? names;
+  return `${PICK_LABEL[step.roleId ?? ""] ?? step.title}: ${names}`;
+}
+
 function StepBody({
   game,
   step,
@@ -179,6 +212,7 @@ function StepBody({
   redirect,
   setRedirect,
   run,
+  pick,
   onSpion,
 }: {
   game: GameState;
@@ -188,6 +222,7 @@ function StepBody({
   redirect: boolean;
   setRedirect: (v: boolean) => void;
   run: (fn: (g: GameState) => ActionResult) => void;
+  pick: (stepId: string, targets: string[]) => void;
   onSpion: () => void;
 }) {
   const apply = useGameStore((s) => s.apply);
@@ -197,6 +232,7 @@ function StepBody({
   const input = game.night?.inputs[step.id] ?? {};
   const targets = input.targets ?? [];
   const k = step.kill;
+  const evil = role?.team === "evil" || step.id === "info-impostori";
 
   const onTap = (id: string) => {
     if (redirect) {
@@ -204,87 +240,46 @@ function StepBody({
       setRedirect(false);
       return;
     }
-    if (step.input === "pick1") run((g) => nightPick(g, step.id, [id]));
+    if (step.input === "pick1") pick(step.id, [id]);
     if (step.input === "pick2") {
       if (!half || half === id) return setHalf(half === id ? null : id);
-      run((g) => nightPick(g, step.id, [half, id]));
+      pick(step.id, [half, id]);
       setHalf(null);
     }
   };
 
+  // The big answer for steps without a "Show" value: who was picked, or the Bau-bau's outcome.
+  const result = k
+    ? { label: "Bau-bau", value: k.killed ? `☠ ${name(k.killed)}` : "No one dies" }
+    : !step.show && step.input === "pick1" && targets.length
+      ? { label: PICK_LABEL[step.roleId ?? ""] ?? "Picked", value: targets.map(name).join(", ") }
+      : step.id === "info-impostori"
+        ? { label: "Point at the Mafiot", value: step.instruction.split(": ").at(-1)!.replace(/\.$/, "") }
+        : null;
+
   return (
-    <div className="space-y-4">
+    <div className="animate-rise space-y-4">
       <div>
-        <h2 className={`font-display text-3xl leading-tight font-black ${role?.team === "evil" || step.id === "info-impostori" ? "text-evil" : "text-good"}`}>
-          {step.title}
-        </h2>
+        <h2 className={`font-display text-3xl leading-tight font-black ${evil ? "text-evil" : "text-good"}`}>{step.title}</h2>
         <p className="text-lg font-bold">{step.playerIds.map(name).join(", ")}</p>
       </div>
 
       {step.falseInfoAllowed && (
-        <p className="rounded-lg bg-evil px-3 py-2 font-bold text-on-fill">
-          Otrăvit / Amețit: you may give false info.
-        </p>
+        <p className="rounded-lg bg-evil px-3 py-2 font-bold text-on-fill">Otrăvit / Amețit: you may give false info.</p>
       )}
 
-      <p className="text-xl leading-snug font-bold">{step.instruction}</p>
+      <p className="text-lg leading-snug">{step.instruction}</p>
 
       {step.show && <AnswerCard game={game} step={step} />}
-
-      {step.suggestion && (
-        <section className="rounded-lg border border-l-5 border-line border-l-good bg-card p-3">
-          <p className="text-xs font-black tracking-wider text-muted uppercase">By the rules</p>
-          <p className="text-lg font-bold">{step.suggestion.answer}</p>
-          {step.suggestion.alternatives.length > 0 && (
-            <>
-              <p className="mt-2 text-xs font-black tracking-wider text-muted uppercase">Also allowed</p>
-              <ul className="list-disc pl-5 text-sm">
-                {step.suggestion.alternatives.map((a) => (
-                  <li key={a}>{a}</li>
-                ))}
-              </ul>
-            </>
-          )}
+      {result && (
+        <section className="rounded-xl border border-line bg-paper p-3">
+          <p className="text-xs font-black tracking-wider text-muted uppercase">{result.label}</p>
+          <p className="font-display text-4xl leading-tight font-black break-words">{result.value}</p>
         </section>
       )}
 
-      {step.warnings.map((w) => (
-        <p key={w} className="rounded-lg border border-evil/30 bg-evil-tint px-3 py-2 text-sm text-evil">
-          ⚠ {w}
-        </p>
-      ))}
-      {step.notes.length > 0 && (
-        <ul className="space-y-1 text-sm text-muted">
-          {step.notes.map((n) => (
-            <li key={n}>{n}</li>
-          ))}
-        </ul>
-      )}
-
-      {/* Step-specific controls */}
-      {step.roleId === "spion" && (
-        <Button variant="secondary" onClick={onSpion}>
-          Open the Grimoire (roles visible)
-        </Button>
-      )}
-      {(step.id.startsWith("ingrijitor") || step.id.startsWith("bibliotecar") || step.id.startsWith("detectiv")) && (
-        <Button variant="secondary" onClick={() => run((g) => nightReroll(g, step.id))}>
-          Re-roll suggestion
-        </Button>
-      )}
-      {step.input === "bluffs" && <Bluffs game={game} step={step} apply={apply} />}
-
       {k && (
         <section className="space-y-2">
-          <p className="text-sm">
-            {k.killed ? (
-              <>
-                <b>{name(k.killed)}</b> is dead.
-              </>
-            ) : (
-              <b>No one has died from this attack.</b>
-            )}
-          </p>
           <div className="grid grid-cols-2 gap-2">
             {k.killed ? (
               <Button variant="secondary" onClick={() => run((g) => nightKill(g, step.id, null))}>
@@ -303,24 +298,55 @@ function StepBody({
         </section>
       )}
 
+      {step.input === "bluffs" && <Bluffs game={game} step={step} apply={apply} />}
+
       {(step.input === "pick1" || step.input === "pick2" || redirect) && (
-        <section>
-          <p className="mb-2 text-xs font-black tracking-wider text-muted uppercase">
-            {redirect
+        <SeatPicker
+          players={players}
+          selected={redirect ? [] : half ? [half] : targets}
+          awake={step.playerIds}
+          onTap={onTap}
+          prompt={
+            redirect
               ? "Who dies instead?"
               : step.input === "pick2"
                 ? half
                   ? `Tap the second player (first: ${name(half)})`
                   : "Tap the 2 players they point at"
-                : "Tap the player they point at"}
-          </p>
-          <PlayerPicker
-            players={players}
-            selected={redirect ? [] : half ? [half] : targets}
-            awake={step.playerIds}
-            onTap={onTap}
-          />
-        </section>
+                : "Tap the player they point at"
+          }
+        />
+      )}
+
+      {step.roleId === "spion" && (
+        <Button variant="secondary" onClick={onSpion}>
+          Open the Grimoire (roles visible)
+        </Button>
+      )}
+
+      {step.warnings.map((w) => (
+        <p key={w} className="rounded-lg border border-evil/30 bg-evil-tint px-3 py-2 text-sm text-evil">
+          ⚠ {w}
+        </p>
+      ))}
+
+      {/* The reasoning, small: the rules' answer in words (when it isn't the big value above), alternatives, notes. */}
+      {(step.suggestion || step.notes.length > 0) && (
+        <div className="space-y-1 text-sm text-muted">
+          {step.suggestion && !step.show && !k && step.input !== "bluffs" && <p>{step.suggestion.answer}</p>}
+          {k && step.suggestion && <p>By the rules: {step.suggestion.answer}</p>}
+          {step.suggestion?.alternatives.map((a) => (
+            <p key={a}>Also allowed: {a}</p>
+          ))}
+          {step.notes.map((n) => (
+            <p key={n}>{n}</p>
+          ))}
+        </div>
+      )}
+      {(step.id.startsWith("ingrijitor") || step.id.startsWith("bibliotecar") || step.id.startsWith("detectiv")) && (
+        <Button variant="secondary" onClick={() => run((g) => nightReroll(g, step.id))}>
+          Re-roll suggestion
+        </Button>
       )}
     </div>
   );

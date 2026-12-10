@@ -65,6 +65,8 @@ interface Store {
   resetGame: () => void;
   /** Restores the previous state. Returns what was undone (the newest log entry it removed), or null if nothing. */
   undo: () => string | null;
+  /** Undo back to when the history had `length` entries (an action toast's Undo). Returns what was undone. */
+  undoTo: (length: number) => string | null;
   setLastNames: (names: string[]) => void;
   toggleBlur: () => void;
   setPrefs: (p: Partial<Pick<Store, "wakeLock" | "dim" | "redTint" | "loadError">>) => void;
@@ -96,6 +98,13 @@ export const useGameStore = create<Store>()(
         if (!prev) return null;
         set({ game: prev, history: history.slice(0, -1) });
         return game && game.log.length > prev.log.length ? game.log.at(-1)!.text : "last change";
+      },
+      undoTo: (length) => {
+        const { game, history } = get();
+        const target = history[length];
+        if (!target) return null;
+        set({ game: target, history: history.slice(0, length) });
+        return game && game.log.length > target.log.length ? game.log[target.log.length].text : "last change";
       },
       setLastNames: (lastNames) => set({ lastNames }),
       toggleBlur: () => set((s) => ({ blur: !s.blur })),

@@ -1,21 +1,24 @@
 "use client";
 
 import { create } from "zustand";
+import { useGameStore } from "@/store/game";
 
 type Tone = "info" | "warn";
-type Item = { id: number; text: string; tone: Tone };
+type Item = { id: number; text: string; tone: Tone; undo?: () => void };
 
 const useToasts = create<{ items: Item[] }>(() => ({ items: [] }));
 let nextId = 0;
 
-/** Non-blocking message over the header (which only holds static info), so it never hides stats or seats. Warnings stay longer. */
-export function toast(text: string, tone: Tone = "info") {
+const dismiss = (id: number) => useToasts.setState((s) => ({ items: s.items.filter((t) => t.id !== id) }));
+
+/**
+ * Non-blocking message just above the bottom action bar (thumb reach for its Undo). Action toasts pass `undo` and get
+ * an inline Undo button; they and warnings stay ~5 s, plain notes 2.5 s.
+ */
+export function toast(text: string, tone: Tone = "info", undo?: () => void) {
   const id = ++nextId;
-  useToasts.setState((s) => ({ items: [...s.items.slice(-2), { id, text, tone }] }));
-  setTimeout(
-    () => useToasts.setState((s) => ({ items: s.items.filter((t) => t.id !== id) })),
-    tone === "warn" ? 6000 : 2500,
-  );
+  useToasts.setState((s) => ({ items: [...s.items.slice(-2), { id, text, tone, undo }] }));
+  setTimeout(() => dismiss(id), tone === "warn" ? 6000 : undo ? 5000 : 2500);
 }
 
 export function Toaster() {
@@ -23,19 +26,40 @@ export function Toaster() {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+0.25rem)] z-[100] mx-auto flex max-w-md flex-col gap-2 px-4"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] z-[100] mx-auto flex max-w-md flex-col gap-2 px-4"
     >
       {items.map((t) => (
         <div
           key={t.id}
-          className={`rounded-lg px-4 py-2.5 text-sm font-bold shadow-lg ${
+          className={`animate-rise flex items-center gap-2 rounded-lg py-1 pl-4 text-sm font-bold shadow-lg ${t.undo ? "pr-1" : "pr-4"} ${
             t.tone === "warn" ? "border border-evil/40 bg-evil-tint text-evil" : "bg-dark text-card"
           }`}
         >
-          {t.tone === "warn" && "⚠ "}
-          {t.text}
+          <span className="min-w-0 flex-1 py-1.5">
+            {t.tone === "warn" && "⚠ "}
+            {t.text}
+          </span>
+          {t.undo && (
+            <button
+              onClick={() => {
+                dismiss(t.id);
+                t.undo!();
+              }}
+              className="pointer-events-auto min-h-11 shrink-0 rounded-md px-3 font-black tracking-wide uppercase underline-offset-4 hover:underline"
+            >
+              Undo
+            </button>
+          )}
         </div>
       ))}
     </div>
   );
+}
+
+/** Toast for a game action, with Undo back to before it. `mark` = the undo history length before the action. */
+export function actionToast(text: string, mark: number) {
+  toast(text, "info", () => {
+    const undone = useGameStore.getState().undoTo(mark);
+    if (undone) toast(`Undid: ${undone}`);
+  });
 }
