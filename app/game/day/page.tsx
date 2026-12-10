@@ -196,6 +196,7 @@ export default function DayPage() {
       >
         {sheet?.kind === "vote" && (
           <VoteCounter
+            key={sheet.index}
             game={game}
             index={sheet.index}
             run={run}
