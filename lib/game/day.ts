@@ -100,8 +100,8 @@ export function nominate(s: GameState, nominatorId: string, nomineeId: string): 
     } else if (byRole?.type === "cetatean") {
       copil = "executed";
       const r = execute(st, nominatorId, "Copil");
-      w.push(...r.warnings.filter((x) => !x.startsWith("Executions happen")));
-      st = { ...withLog(r.state, `Copil: ${by.name} nominated the Copil and was executed. The day ends.`), dayOver: true };
+      w.push(...r.warnings.filter((x) => !x.startsWith("Players are voted out during")));
+      st = { ...withLog(r.state, `Copil: ${by.name} nominated the Copil and was voted out. The day ends.`), dayOver: true };
     } else if (by.roleId === "spion") {
       copil = "spion";
       st = withLog(st, `Copil (${target.name}) nominated by the Spion: the Spion may count as a Cetățean`);
@@ -239,7 +239,7 @@ export function endDay(s: GameState, executeId: string | null): ActionResult {
     const r = execute(st, executeId, voted ? `${voted.votes} votes` : undefined);
     st = r.state;
     w.push(...r.warnings);
-  } else st = withLog(st, `Day ${day} ended with no execution`);
+  } else st = withLog(st, `Day ${day} ended with no one voted out`);
   const r = nextPhase(st);
   return { state: r.state, warnings: [...w, ...r.warnings] };
 }

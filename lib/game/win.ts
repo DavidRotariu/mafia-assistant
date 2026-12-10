@@ -55,7 +55,7 @@ export function checkWin(s: GameState, e?: WinEvent | null): WinResult | null {
   // Martir executed by vote (real role, not Otrăvit) → Răii.
   const executed = e?.executed ? s.players.find((p) => p.id === e.executed) : undefined;
   if (executed?.roleId === "martir" && !poisoned(executed))
-    return { winner: "evil", reason: `The Martir (${executed.name}) was executed.` };
+    return { winner: "evil", reason: `The Martir (${executed.name}) was voted out.` };
 
   // Bau-bau dead and nobody takes over → Buni.
   if (!s.players.some((p) => isBauBau(p) && p.alive) && s.players.some(isBauBau)) {
@@ -76,7 +76,7 @@ export function checkWin(s: GameState, e?: WinEvent | null): WinResult | null {
   if (e?.dayEnded && !s.executedToday && alive.length === 3) {
     const primar = alive.find((p) => p.roleId === "primar");
     if (primar && !poisoned(primar))
-      return { winner: "good", reason: `Primar (${primar.name}): 3 players alive and no execution.` };
+      return { winner: "good", reason: `Primar (${primar.name}): 3 players alive and no one voted out.` };
   }
   return null;
 }

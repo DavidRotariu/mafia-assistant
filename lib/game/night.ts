@@ -232,11 +232,11 @@ function roleStep(c: Ctx, roleId: string): NightStep {
       return step;
     }
     case "gropar": {
-      const step = base(c, roleId, "Show them the role of the player executed today.");
+      const step = base(c, roleId, "Show them the role of the player voted out today.");
       const t = s.players.find((x) => x.id === s.executedToday);
       if (t) {
         step.suggestion = revealRole(t);
-        step.notes.push(`${t.name} was executed today.`);
+        step.notes.push(`${t.name} was voted out today.`);
       }
       return step;
     }

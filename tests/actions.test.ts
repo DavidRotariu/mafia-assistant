@@ -64,24 +64,24 @@ describe("execute", () => {
     expect(get(r.state, "Ioana").alive).toBe(false);
     expect(r.state.executedToday).toBe(id(s, "Ioana"));
     expect(r.warnings).toEqual([]);
-    expect(lastLog(r.state).text).toBe("Ioana (Vecin) was executed");
+    expect(lastLog(r.state).text).toBe("Ioana (Vecin) was voted out");
   });
 
   it("warns about a second execution in a day, but allows it", () => {
     const s = execute(game(day()), id(game(day()), "Ioana")).state;
     const r = execute(s, id(s, "Rebeca"));
-    expect(r.warnings).toEqual(["Ioana was already executed today."]);
+    expect(r.warnings).toEqual(["Ioana was already voted out today."]);
     expect(get(r.state, "Rebeca").alive).toBe(false);
   });
 
   it("warns that the Martir being executed means Răii win", () => {
     const s = game(day());
-    expect(execute(s, id(s, "Fineas")).warnings).toContain("Martir executed: Răii win (by the rules).");
+    expect(execute(s, id(s, "Fineas")).warnings).toContain("Martir voted out: Răii win (by the rules).");
   });
 
   it("warns when executing at night", () => {
     const s = game();
-    expect(execute(s, id(s, "Ioana")).warnings).toEqual(["Executions happen during the day."]);
+    expect(execute(s, id(s, "Ioana")).warnings).toEqual(["Players are voted out during the day."]);
   });
 });
 

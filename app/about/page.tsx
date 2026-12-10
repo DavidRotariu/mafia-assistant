@@ -25,9 +25,9 @@ export default function AboutPage() {
             <b className="text-good">Buni</b> win when:
           </p>
           <List>
-            <li>the Bau-bau dies (at night, by execution or by the Vânător) and no one takes over;</li>
+            <li>the Bau-bau dies (at night, voted out, or shot by the Vânător) and no one takes over;</li>
             <li>
-              the day ends with no execution, exactly 3 players are alive, and the real Primar is one of them and not
+              the day ends with no one voted out, exactly 3 players are alive, and the real Primar is one of them and not
               Otrăvit.
             </li>
           </List>
@@ -36,7 +36,7 @@ export default function AboutPage() {
           </p>
           <List>
             <li>only 2 players are alive (checked after every death, at night too);</li>
-            <li>the Martir is executed by vote and isn&rsquo;t Otrăvit.</li>
+            <li>the Martir is voted out and isn&rsquo;t Otrăvit.</li>
           </List>
           <p>
             <b>Omul din umbră:</b> if the Bau-bau dies while 5 or more players were alive just before, and the Omul din
@@ -60,7 +60,7 @@ export default function AboutPage() {
               that count.
             </li>
             <li>Dead players have one vote for the rest of the game. Once used, it&rsquo;s gone.</li>
-            <li>At the end of the day, whoever is on the block is executed. Only one execution per day.</li>
+            <li>At the end of the day, whoever is on the block is voted out. Only one player can be voted out per day.</li>
           </List>
         </Section>
 

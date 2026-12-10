@@ -256,7 +256,7 @@ describe("end of day", () => {
   it("only one execution per day: a second one warns but happens", () => {
     let s = execute(game(), "p1").state;
     const r = endDay(s, "p2");
-    expect(r.warnings).toContain("Ioana was already executed today.");
+    expect(r.warnings).toContain("Ioana was already voted out today.");
     s = r.state;
     expect(get(s, "Dani").alive).toBe(false);
   });
@@ -264,7 +264,7 @@ describe("end of day", () => {
   it("can end with no execution", () => {
     const r = endDay(game(), null);
     expect(r.state.players.every((p) => p.alive)).toBe(true);
-    expect(r.state.log.some((l) => l.text === "Day 2 ended with no execution")).toBe(true);
+    expect(r.state.log.some((l) => l.text === "Day 2 ended with no one voted out")).toBe(true);
   });
 
   it("Primar: 3 alive with the Primar and no execution → Buni win by the rules", () => {

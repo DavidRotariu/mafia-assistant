@@ -35,6 +35,9 @@ A mobile-first web app that a Narrator uses on their phone to run our in-person 
 8. **Log entries** are English with Romanian role names; the phase is stored separately ("Night 2" + "Rebeca (Doctor)
    was killed").
 9. **Commit after each milestone** (tests green, CLAUDE.md updated). Don't push unless asked.
+10. **Wording: "voted out", never "execute".** Everywhere in the English UI, log, warnings and win reasons
+    ("Vote out", "Ioana (Vecin) was voted out (5 votes)", "Voted out today"). Code identifiers (`execute()`,
+    `executedToday`) and the Romanian role texts ("executat prin vot") stay as they are.
 
 ## Stack
 
@@ -75,7 +78,7 @@ A mobile-first web app that a Narrator uses on their phone to run our in-person 
 - Marker expiry lives only in `REMINDER_EXPIRY` (`lib/game/actions.ts`): Protejat and Executed today at dawn;
   Otrăvit, Stăpân and Killed tonight at dusk. `executedToday` is cleared at dawn (the Gropar uses it that night).
 - Marker names: `REMINDER_LABELS` in `lib/data/roles.ts`. Otrăvit, Protejat, Stăpân, Fals Mafiot, Amețit are
-  Romanian (character sheet); Killed tonight / Executed today / Power used are app-only, so English.
+  Romanian (character sheet); Killed tonight / Voted out today / Power used are app-only, so English.
 - Circle layout (`components/grimoire/layout.ts`) spaces tokens evenly by arc length on an ellipse and picks the
   biggest token (44–112px wide, ≥ 44px tall) that doesn't overlap; `tests/layout.test.ts` checks 5–20 on 375px.
 - Toasts: `toast()` / `<Toaster/>` in `components/ui/Toast.tsx` (mounted in the root layout).

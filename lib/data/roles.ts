@@ -8,7 +8,7 @@ export const REMINDER_LABELS: Record<ReminderId, string> = {
   "fals-mafiot": "Fals Mafiot",
   ametit: "Amețit",
   "mort-azi": "Killed tonight",
-  "executat-azi": "Executed today",
+  "executat-azi": "Voted out today",
   "putere-folosita": "Power used",
 };
 

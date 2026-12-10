@@ -7,8 +7,8 @@ import type { LogEntry } from "@/lib/game/types";
 
 const FILTERS = {
   all: { label: "All", test: () => true },
-  deaths: { label: "Deaths", test: (e: LogEntry) => /was killed|was executed|died|was shot|won:/.test(e.text) },
-  votes: { label: "Votes", test: (e: LogEntry) => /nominated|^Vote on|Copil|was executed/.test(e.text) },
+  deaths: { label: "Deaths", test: (e: LogEntry) => /was killed|was voted out|died|was shot|won:/.test(e.text) },
+  votes: { label: "Votes", test: (e: LogEntry) => /nominated|^Vote on|Copil|was voted out/.test(e.text) },
   night: { label: "Night", test: (e: LogEntry) => e.phase.startsWith("Night") },
 } as const;
 type Filter = keyof typeof FILTERS;

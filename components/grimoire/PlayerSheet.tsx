@@ -123,7 +123,7 @@ function Body({ game, playerId, onClose }: { game: GameState; playerId: string; 
           Kill
         </Button>
         <Button variant={p.alive ? "danger" : "secondary"} onClick={() => run((g) => execute(g, p.id), true)}>
-          Execute
+          Vote out
         </Button>
         <Button variant="secondary" onClick={() => run((g) => kill(g, p.id, "vânător"), true)}>
           Shot by Vânător

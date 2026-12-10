@@ -179,7 +179,7 @@ export default function DayPage() {
                 const last = after?.nominations.at(-1);
                 const index = (after?.nominations.length ?? 1) - 1;
                 if (last?.copil === "executed") {
-                  toast(`Copil: ${name(nominator)} is executed. The day is over.`, "warn");
+                  toast(`Copil: ${name(nominator)} is voted out. The day is over.`, "warn");
                   setSheet(null);
                 } else setSheet({ kind: "vote", index });
               }}
@@ -286,7 +286,7 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
 }
 
 const COPIL_NOTE: Record<NonNullable<Nomination["copil"]>, string> = {
-  executed: "Copil: the nominator was a Cetățean and is executed. The day is over.",
+  executed: "Copil: the nominator was a Cetățean and is voted out. The day is over.",
   spion: "Copil: nominated by the Spion, who may count as a Cetățean. Your call.",
   "no-effect": "Copil: the nominator isn't a Cetățean, so nothing happens. The power is spent.",
   powerless: "Copil: Otrăvit or Amețit, so nothing happens. The power is spent.",
@@ -329,7 +329,7 @@ function NominationCard({
           <p className={n.copil === "executed" || n.copil === "spion" ? "text-evil" : "text-muted"}>{COPIL_NOTE[n.copil]}</p>
           {n.copil === "spion" && (
             <Button variant="evil" className="mt-2" onClick={onSpion}>
-              Trigger anyway (Spion): execute {name(n.nominator)}
+              Trigger anyway (Spion): vote out {name(n.nominator)}
             </Button>
           )}
         </div>
@@ -390,7 +390,7 @@ function EndDay({
     <div className="space-y-3">
       {already && (
         <p>
-          Already executed today: <b>{name(already)}</b>.
+          Already voted out today: <b>{name(already)}</b>.
         </p>
       )}
       {onBlock ? (
@@ -398,26 +398,26 @@ function EndDay({
           On the block: <b className="font-display text-2xl text-evil">{name(onBlock)}</b>
         </p>
       ) : (
-        <p className="text-lg">{already ? "Nobody else is on the block." : "Nobody is on the block: no execution."}</p>
+        <p className="text-lg">{already ? "Nobody else is on the block." : "Nobody is on the block: no one is voted out."}</p>
       )}
       {onBlock && already && (
         <p className="rounded-lg border border-evil/30 bg-evil-tint px-3 py-2 text-sm text-evil">
-          ⚠ Only one execution per day by the rules. You can still execute {name(onBlock)}.
+          ⚠ Only one player can be voted out per day by the rules. You can still vote out {name(onBlock)}.
         </p>
       )}
       {primar && (
         <p className="rounded-lg bg-good px-3 py-2 font-bold text-on-fill">
-          {onBlock ? "If no one is executed: " : ""}Primar: Buni win by the rules.
+          {onBlock ? "If no one is voted out: " : ""}Primar: Buni win by the rules.
         </p>
       )}
       <div className="space-y-2 pt-1">
         {onBlock && (
           <Button variant="evil" onClick={() => onEnd(onBlock)}>
-            Execute {name(onBlock)} &amp; start night {night}
+            Vote out {name(onBlock)} &amp; start night {night}
           </Button>
         )}
         <Button variant={onBlock ? "secondary" : "primary"} onClick={() => onEnd(null)}>
-          {onBlock ? "No execution, start night " : "Start night "}
+          {onBlock ? "No one voted out, start night " : "Start night "}
           {night}
         </Button>
       </div>

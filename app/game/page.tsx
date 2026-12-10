@@ -62,7 +62,7 @@ export default function GamePage() {
       <Stat label="Votes needed">{votesNeeded(game)}</Stat>
       {executed && (
         <p className={row ? "mb-1 text-sm" : "mt-2 text-sm"}>
-          <span className="text-muted">Executed today:</span> <b>{executed.name}</b>
+          <span className="text-muted">Voted out today:</span> <b>{executed.name}</b>
         </p>
       )}
     </div>
@@ -164,7 +164,7 @@ export default function GamePage() {
             </li>
           ))}
           {next.kind === "day" && game.nominations.length > 0 && <li>Clear {game.nominations.length} nominations</li>}
-          {next.kind === "day" && executed && <li>Clear the execution record ({executed.name})</li>}
+          {next.kind === "day" && executed && <li>Clear who was voted out ({executed.name})</li>}
         </ul>
         {expiring.length === 0 && !(next.kind === "day" && (executed || game.nominations.length)) && (
           <p className="text-muted">Nothing will be cleared.</p>

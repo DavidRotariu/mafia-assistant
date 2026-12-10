@@ -122,7 +122,7 @@ describe("Martir", () => {
 
   it("executed → Răii", () => {
     const s = step(game(roles), (g) => endDay(g, "p2"));
-    expect(s.pendingWin).toEqual({ winner: "evil", reason: "The Martir (Dani) was executed." });
+    expect(s.pendingWin).toEqual({ winner: "evil", reason: "The Martir (Dani) was voted out." });
   });
 
   it("executed while Otrăvit → no win", () => {
